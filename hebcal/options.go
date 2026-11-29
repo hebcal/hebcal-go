@@ -164,12 +164,26 @@ type Options struct {
 	// NoHolidays suppresses the regular holidays.
 	NoHolidays bool
 	// DafYomi adds the Babylonian Talmud Daf Yomi.
+	//
+	// Deprecated: Use DailyLearning with "dafYomi" instead. Setting both
+	// DafYomi and "dafYomi" in DailyLearning emits each day's event twice.
 	DafYomi bool
 	// MishnaYomi adds Mishna Yomi.
+	//
+	// Deprecated: Use DailyLearning with "mishnaYomi" instead. Setting both
+	// MishnaYomi and "mishnaYomi" in DailyLearning emits each day's event
+	// twice.
 	MishnaYomi bool
 	// YerushalmiYomi adds the Jerusalem Talmud Daf Yomi.
+	//
+	// Deprecated: Use DailyLearning with "yerushalmi-vilna" or
+	// "yerushalmi-schottenstein" instead. Setting both YerushalmiYomi and
+	// the same edition in DailyLearning emits each day's event twice.
 	YerushalmiYomi bool
 	// NachYomi adds Nach Yomi.
+	//
+	// Deprecated: Use DailyLearning with "nachYomi" instead. Setting both
+	// NachYomi and "nachYomi" in DailyLearning emits each day's event twice.
 	NachYomi bool
 	// DailyLearning adds daily learning schedules by registered name (e.g.
 	// "929", "rambam1", "rambam3"). Names are case-insensitive and resolved
@@ -179,6 +193,10 @@ type Options struct {
 	DailyLearning []string
 	// YerushalmiEdition is the edition of Yerushalmi Yomi, Vilna (the
 	// default) or Schottenstein.
+	//
+	// Deprecated: It applies only to YerushalmiYomi. Choose the edition by
+	// name in DailyLearning instead: "yerushalmi-vilna" or
+	// "yerushalmi-schottenstein".
 	YerushalmiEdition YerushalmiEdition
 	// Omer adds the days of the Omer.
 	Omer bool
