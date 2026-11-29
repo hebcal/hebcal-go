@@ -520,7 +520,9 @@ func TestYear2(t *testing.T) {
 	}
 	events, err := hebcal.HebrewCalendar(&opts)
 	assert.Equal(t, nil, err)
-	assert.Equal(t, 128, len(events))
+	// Holidays only: Hebrew year 2 begins before Gregorian year 100, so
+	// there are no weekly portions (as in @hebcal/core).
+	assert.Equal(t, 81, len(events))
 }
 
 func TestYear1(t *testing.T) {

@@ -376,6 +376,8 @@ func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs int64, err
 		opts.IL = true
 	}
 	opts.Mask = getMaskFromOptions(opts)
+	// after the mask, which can turn the options back on
+	disableOutsideGregorianRange(opts, startAbs)
 	if opts.YerushalmiYomi && opts.YerushalmiEdition == 0 {
 		opts.YerushalmiEdition = Vilna
 	}
@@ -385,6 +387,25 @@ func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs int64, err
 	}
 	cfg.clock = clockFor(opts)
 	return cfg, startAbs, endAbs, nil
+}
+
+// disableOutsideGregorianRange turns off candle-lighting times, the weekly
+// Torah portion and daily learning for a calendar that begins before the
+// (proleptic) Gregorian year 100 or after 9999: dates no schedule or zmanim
+// calculation is meaningful for. opts is HebrewCalendar's private copy.
+func disableOutsideGregorianRange(opts *Options, startAbs int64) {
+	gy, _, _ := hdate.FromRD(startAbs).ProlepticGreg()
+	if gy >= 100 && gy <= 9999 {
+		return
+	}
+	opts.CandleLighting = false
+	opts.Sedrot = false
+	opts.DailySedra = false
+	opts.DafYomi = false
+	opts.MishnaYomi = false
+	opts.YerushalmiYomi = false
+	opts.NachYomi = false
+	opts.DailyLearning = nil
 }
 
 // getStartAndEnd returns the first and last R.D. day of the calendar. It
