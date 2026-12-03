@@ -806,12 +806,89 @@ type holidaysYearKey struct {
 	il   bool
 }
 
-// holidaysForYearCache memoizes HolidaysForYear. The map is unbounded (the
-// set of (year, il) pairs a process sees is small in practice) and guarded by
-// holidaysForYearMu.
+// holidayYear is one cached HolidaysForYear result together with an index
+// by day, so that finding one day's holidays does not scan the whole year.
+//
+// events is the year's holidays in their original order (what
+// HolidaysForYear returns). order lists positions in events, sorted by date
+// and, within a date, in their original order. The positions of the
+// holidays on day abs are order[off[abs-start]:off[abs-start+1]].
+type holidayYear struct {
+	events []event.HolidayEvent
+	start  int64    // R.D. day that off[0] stands for
+	order  []uint16 // positions in events, sorted by date
+	off    []uint16 // len = days covered + 1
+}
+
+func newHolidayYear(year int, events []event.HolidayEvent) *holidayYear {
+	// The index normally covers 1 Tishrei of year through the end of Elul;
+	// it widens to take in any holiday dated outside that, so that a
+	// lookup never misses one.
+	first := hdate.ToRD(year, hdate.Tishrei, 1)
+	last := hdate.ToRD(year+1, hdate.Tishrei, 1) - 1
+	for _, ev := range events {
+		abs := ev.Date().Abs()
+		if abs < first {
+			first = abs
+		}
+		if abs > last {
+			last = abs
+		}
+	}
+	days := int(last - first + 1)
+	// Count the holidays on each day, turn the counts into offsets, then
+	// place each position. Walking events in order keeps a day's holidays
+	// in their original order.
+	off := make([]uint16, days+1)
+	for _, ev := range events {
+		off[ev.Date().Abs()-first+1]++
+	}
+	for d := 1; d <= days; d++ {
+		off[d] += off[d-1]
+	}
+	order := make([]uint16, len(events))
+	next := make([]uint16, days)
+	copy(next, off[:days])
+	for i, ev := range events {
+		d := ev.Date().Abs() - first
+		order[next[d]] = uint16(i)
+		next[d]++
+	}
+	return &holidayYear{events: events, start: first, order: order, off: off}
+}
+
+// dayRange returns the bounds in order of the holidays on day abs: the
+// holidays are events[order[lo]] ... events[order[hi-1]], and lo == hi when
+// there are none.
+func (y *holidayYear) dayRange(abs int64) (lo, hi int) {
+	d := abs - y.start
+	if d < 0 || d >= int64(len(y.off)-1) {
+		return 0, 0
+	}
+	return int(y.off[d]), int(y.off[d+1])
+}
+
+// onDay returns a new slice with the holidays on day abs, in their original
+// order, or nil when there are none.
+func (y *holidayYear) onDay(abs int64) []event.HolidayEvent {
+	lo, hi := y.dayRange(abs)
+	if lo == hi {
+		return nil
+	}
+	result := make([]event.HolidayEvent, hi-lo)
+	for i := lo; i < hi; i++ {
+		result[i-lo] = y.events[y.order[i]]
+	}
+	return result
+}
+
+// holidaysForYearCache memoizes HolidaysForYear and its index by day. The
+// map is unbounded (a cached year takes about 15 KiB, 1 KiB of it the index,
+// and the set of (year, il) pairs a process sees is small in practice) and
+// guarded by holidaysForYearMu.
 var (
 	holidaysForYearMu    sync.RWMutex
-	holidaysForYearCache = make(map[holidaysYearKey][]event.HolidayEvent)
+	holidaysForYearCache = make(map[holidaysYearKey]*holidayYear)
 )
 
 // HolidaysForYear returns all holidays in the given Hebrew year, for either
@@ -825,6 +902,12 @@ var (
 // returned with its capacity clamped to its length, so appending to it safely
 // allocates a new backing array rather than corrupting the cache.)
 func HolidaysForYear(year int, il bool) []event.HolidayEvent {
+	return holidaysForYear(year, il).events
+}
+
+// holidaysForYear returns the memoized holidays of a year with their index
+// by day.
+func holidaysForYear(year int, il bool) *holidayYear {
 	key := holidaysYearKey{year: year, il: il}
 	holidaysForYearMu.RLock()
 	cached, ok := holidaysForYearCache[key]
@@ -841,8 +924,9 @@ func HolidaysForYear(year int, il bool) []event.HolidayEvent {
 		}
 	}
 	result = result[:len(result):len(result)] // clamp cap so callers' appends don't alias the cache
+	hy := newHolidayYear(year, result)
 	holidaysForYearMu.Lock()
-	holidaysForYearCache[key] = result
+	holidaysForYearCache[key] = hy
 	holidaysForYearMu.Unlock()
-	return result
+	return hy
 }

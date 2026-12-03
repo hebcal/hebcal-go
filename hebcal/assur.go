@@ -30,15 +30,7 @@ import (
 // HolidaysOnDate returns the holidays observed on the given Hebrew date, for
 // either the Diaspora (il=false) or Israel (il=true) schedule.
 func HolidaysOnDate(hd hdate.HDate, il bool) []event.HolidayEvent {
-	abs := hd.Abs()
-	yearEvents := HolidaysForYear(hd.Year(), il)
-	var result []event.HolidayEvent
-	for _, ev := range yearEvents {
-		if ev.Date().Abs() == abs {
-			result = append(result, ev)
-		}
-	}
-	return result
+	return holidaysForYear(hd.Year(), il).onDay(hd.Abs())
 }
 
 // lightCandlesMask matches @hebcal/core: an event that begins a candle-lighting
