@@ -134,7 +134,7 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 	var (
 		il           = opts.IL
 		currentYear  = -1
-		holidaysYear []event.HolidayEvent
+		holidaysYear *holidayYear
 		sedraYear    sedra.Sedra
 		beginOmer    int64
 		endOmer      int64
@@ -150,7 +150,7 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 		hyear := hd.Year()
 		if hyear != currentYear {
 			currentYear = hyear
-			holidaysYear = HolidaysForYear(hyear, il)
+			holidaysYear = holidaysForYear(hyear, il)
 			if opts.Sedrot || opts.DailySedra {
 				sedraYear = sedra.New(hyear, il)
 			}
@@ -199,10 +199,10 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 			events = append(events, event.NewMoladEvent(hd, molad, nextMonthName,
 				opts.clock.cc, opts.clock.format))
 		}
-		for _, holidayEv := range holidaysYear {
-			if hd == holidayEv.Date() {
-				events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
-			}
+		lo, hi := holidaysYear.dayRange(abs)
+		for i := lo; i < hi; i++ {
+			holidayEv := holidaysYear.events[holidaysYear.order[i]]
+			events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
 		}
 		// When Erev Pesach falls on Shabbat, burning chametz is moved to the
 		// Friday before (13 Nisan), since chametz cannot be burned on Shabbat.
@@ -212,7 +212,7 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 			}
 		}
 		if opts.Yizkor && isYizkorDay(hd, il) {
-			events = append(events, newYizkorEvent(hd, holidaysYear))
+			events = append(events, newYizkorEvent(hd, holidaysYear.events))
 		}
 		for _, userEv := range userEvents {
 			if abs == userEv.Date().Abs() {

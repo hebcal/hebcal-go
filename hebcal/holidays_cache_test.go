@@ -1,8 +1,13 @@
 package hebcal
 
 import (
+	"reflect"
 	"sync"
 	"testing"
+
+	"github.com/hebcal/hdate"
+
+	"github.com/hebcal/hebcal-go/event"
 )
 
 // TestHolidaysForYearCache verifies the memoization returns the identical
@@ -52,5 +57,86 @@ func BenchmarkHolidaysForYearCached(b *testing.B) {
 func BenchmarkGetAllHolidaysForYear(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_ = getAllHolidaysForYear(5784)
+	}
+}
+
+// TestHolidaysOnDateIndex checks the index by day against a scan of the
+// whole year: every day of each year, in both schedules, must give exactly
+// the holidays dated that day, in their HolidaysForYear order.
+func TestHolidaysOnDateIndex(t *testing.T) {
+	years := []int{1, 2, 3, 100, 3760, 3761, 5513, 5700, 5759, 5760, 5784, 5785,
+		5786, 5787, 5800, 5973, 6000, 6260, 6261, 8000, 13760}
+	for y := 5600; y < 6000; y += 7 {
+		years = append(years, y)
+	}
+	for _, year := range years {
+		for _, il := range []bool{false, true} {
+			all := HolidaysForYear(year, il)
+			first := hdate.ToRD(year, hdate.Tishrei, 1)
+			last := hdate.ToRD(year+1, hdate.Tishrei, 1) - 1
+			seen := 0
+			for abs := first - 1; abs <= last+1; abs++ {
+				var want []event.HolidayEvent
+				for _, ev := range all {
+					if ev.Date().Abs() == abs {
+						want = append(want, ev)
+					}
+				}
+				got := holidaysForYear(year, il).onDay(abs)
+				if !reflect.DeepEqual(want, got) {
+					t.Fatalf("%d il=%v R.D. %d: got %v, want %v", year, il, abs, got, want)
+				}
+				if abs >= first && abs <= last {
+					hd := hdate.FromRD(abs)
+					if pub := HolidaysOnDate(hd, il); !reflect.DeepEqual(want, pub) {
+						t.Fatalf("HolidaysOnDate %v il=%v: got %v, want %v", hd, il, pub, want)
+					}
+				}
+				seen += len(got)
+			}
+			if seen != len(all) {
+				t.Errorf("%d il=%v: index covers %d of %d holidays", year, il, seen, len(all))
+			}
+		}
+	}
+}
+
+// TestHolidayYearOutsideYear checks that a holiday dated outside its Hebrew
+// year still gets found: the index widens to take it in.
+func TestHolidayYearOutsideYear(t *testing.T) {
+	before := event.NewHolidayEvent(hdate.New(5785, hdate.Elul, 29), "Before", 0, "")
+	inside := event.NewHolidayEvent(hdate.New(5786, hdate.Nisan, 15), "Inside", 0, "")
+	after := event.NewHolidayEvent(hdate.New(5787, hdate.Tishrei, 2), "After", 0, "")
+	y := newHolidayYear(5786, []event.HolidayEvent{after, inside, before})
+	for _, ev := range []event.HolidayEvent{before, inside, after} {
+		got := y.onDay(ev.Date().Abs())
+		if len(got) != 1 || got[0].Desc() != ev.Desc() {
+			t.Errorf("onDay(%v) = %v, want [%s]", ev.Date(), got, ev.Desc())
+		}
+	}
+	if got := y.onDay(hdate.New(5786, hdate.Nisan, 16).Abs()); got != nil {
+		t.Errorf("expected no holidays, got %v", got)
+	}
+}
+
+func BenchmarkHolidaysOnDate(b *testing.B) {
+	hd := hdate.New(5786, hdate.Nisan, 15)
+	HolidaysOnDate(hd, false)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = HolidaysOnDate(hd, false)
+	}
+}
+
+func BenchmarkHebrewCalendarOneYear(b *testing.B) {
+	opts := &Options{Year: 2026, Sedrot: true, Omer: true}
+	if _, err := HebrewCalendar(opts); err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_, _ = HebrewCalendar(opts)
 	}
 }
