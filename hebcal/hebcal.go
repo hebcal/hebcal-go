@@ -135,6 +135,8 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 		il           = opts.IL
 		currentYear  = -1
 		holidaysYear []event.HolidayEvent
+		perReqMap    map[hdate.HDate][]event.HolidayEvent
+		yi           *yearIndex
 		sedraYear    sedra.Sedra
 		beginOmer    int64
 		endOmer      int64
@@ -150,7 +152,23 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 		hyear := hd.Year()
 		if hyear != currentYear {
 			currentYear = hyear
-			holidaysYear = HolidaysForYear(hyear, il)
+			switch holidayLookupMode {
+			case modeLRUDense:
+				yi = lruYearIndex(hyear, il)
+				holidaysYear = yi.byDate
+			case modeCachedMap, modeCachedDense:
+				yi = cachedYearIndex(hyear, il)
+				holidaysYear = HolidaysForYear(hyear, il)
+			default:
+				holidaysYear = HolidaysForYear(hyear, il)
+			}
+			if holidayLookupMode == modePerReqMap {
+				perReqMap = make(map[hdate.HDate][]event.HolidayEvent, len(holidaysYear))
+				for _, ev := range holidaysYear {
+					d := ev.Date()
+					perReqMap[d] = append(perReqMap[d], ev)
+				}
+			}
 			if opts.Sedrot || opts.DailySedra {
 				sedraYear = sedra.New(hyear, il)
 			}
@@ -199,8 +217,23 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 			events = append(events, event.NewMoladEvent(hd, molad, nextMonthName,
 				opts.clock.cc, opts.clock.format))
 		}
-		for _, holidayEv := range holidaysYear {
-			if hd == holidayEv.Date() {
+		switch holidayLookupMode {
+		case modeLinear:
+			for _, holidayEv := range holidaysYear {
+				if hd == holidayEv.Date() {
+					events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
+				}
+			}
+		case modePerReqMap:
+			for _, holidayEv := range perReqMap[hd] {
+				events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
+			}
+		case modeCachedMap:
+			for _, holidayEv := range yi.m[hd] {
+				events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
+			}
+		default:
+			for _, holidayEv := range yi.onDay(abs) {
 				events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
 			}
 		}
