@@ -207,3 +207,40 @@ func TestExperimentCacheMemory(t *testing.T) {
 	evs := HolidaysForYear(5786, false)
 	t.Logf("holidays in 5786 diaspora: %d; sizeof slice elem ~ %d bytes", len(evs), int(reflect.TypeOf(evs[0]).Size()))
 }
+
+func BenchmarkExpHolidaysOnDate(b *testing.B) {
+	hd := HolidaysForYear(5786, false)[40].Date()
+	b.Run("linear-today", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			_ = HolidaysOnDate(hd, false)
+		}
+	})
+	b.Run("cachedDense", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			_ = cachedYearIndex(hd.Year(), false).onDay(hd.Abs())
+		}
+	})
+}
+
+func BenchmarkExpLRUSize(b *testing.B) {
+	for _, n := range []int{16, 64, 256, 1024, 4096} {
+		b.Run(fmt.Sprintf("robot2000yrs/lru=%d", n), func(b *testing.B) {
+			holidayLookupMode, lruCapacity = modeLRUDense, n
+			resetExperimentCaches()
+			defer func() { holidayLookupMode = modeLinear }()
+			r := rand.New(rand.NewSource(1))
+			for i := 0; i < 3*n; i++ {
+				HebrewCalendar(expOpts(1000+r.Intn(2000), false, false))
+			}
+			lruMiss = 0
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				HebrewCalendar(expOpts(1000+r.Intn(2000), false, false))
+			}
+			b.ReportMetric(float64(lruMiss)/float64(b.N)*100, "%miss")
+		})
+	}
+}
