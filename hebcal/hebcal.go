@@ -199,9 +199,7 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 			events = append(events, event.NewMoladEvent(hd, molad, nextMonthName,
 				opts.clock.cc, opts.clock.format))
 		}
-		lo, hi := holidaysYear.dayRange(abs)
-		for i := lo; i < hi; i++ {
-			holidayEv := holidaysYear.events[holidaysYear.order[i]]
+		for _, holidayEv := range holidaysYear.onDay(abs) {
 			events, candlesEv = appendHolidayAndRelated(events, candlesEv, holidayEv, opts)
 		}
 		// When Erev Pesach falls on Shabbat, burning chametz is moved to the

@@ -764,3 +764,28 @@ func TestAdarBasenameKeepsNumeral(t *testing.T) {
 	}
 	assert.Equal(t, len(want), len(seen))
 }
+
+func TestHolidaysOnDate(t *testing.T) {
+	assert := assert.New(t)
+	// 15 Nisan 5784 = Pesach I (2024-04-23).
+	hd := hdate.New(5784, hdate.Nisan, 15)
+	events := hebcal.HolidaysOnDate(hd, false)
+	found := false
+	for _, ev := range events {
+		if ev.Desc() == "Pesach I" {
+			found = true
+		}
+	}
+	assert.True(found, "expected Pesach I on 15 Nisan 5784")
+
+	// A random weekday with no holiday.
+	none := hebcal.HolidaysOnDate(hdate.New(5784, hdate.Iyyar, 3), false)
+	assert.Empty(none)
+
+	// The result is shared with the cache, but appending to it must not
+	// overwrite the holidays of the following day.
+	pesach1 := hebcal.HolidaysOnDate(hd, false)
+	pesach2 := append([]event.HolidayEvent(nil), hebcal.HolidaysOnDate(hd.Next(), false)...)
+	_ = append(pesach1, event.NewHolidayEvent(hd, "Clobber", 0, ""))
+	assert.Equal(pesach2, hebcal.HolidaysOnDate(hd.Next(), false))
+}

@@ -807,16 +807,17 @@ type holidaysYearKey struct {
 }
 
 // holidayYear is one cached HolidaysForYear result together with an index
-// by day, so that finding one day's holidays does not scan the whole year.
+// by day, so that finding one day's holidays neither scans the whole year
+// nor allocates.
 //
 // events is the year's holidays in their original order (what
-// HolidaysForYear returns). order lists positions in events, sorted by date
-// and, within a date, in their original order. The positions of the
-// holidays on day abs are order[off[abs-start]:off[abs-start+1]].
+// HolidaysForYear returns). byDay holds the same holidays sorted by date
+// and, within a date, in their original order, so that the holidays on day
+// abs are the contiguous run byDay[off[abs-start]:off[abs-start+1]].
 type holidayYear struct {
 	events []event.HolidayEvent
+	byDay  []event.HolidayEvent
 	start  int64    // R.D. day that off[0] stands for
-	order  []uint16 // positions in events, sorted by date
 	off    []uint16 // len = days covered + 1
 }
 
@@ -837,7 +838,7 @@ func newHolidayYear(year int, events []event.HolidayEvent) *holidayYear {
 	}
 	days := int(last - first + 1)
 	// Count the holidays on each day, turn the counts into offsets, then
-	// place each position. Walking events in order keeps a day's holidays
+	// place each holiday. Walking events in order keeps a day's holidays
 	// in their original order.
 	off := make([]uint16, days+1)
 	for _, ev := range events {
@@ -846,44 +847,35 @@ func newHolidayYear(year int, events []event.HolidayEvent) *holidayYear {
 	for d := 1; d <= days; d++ {
 		off[d] += off[d-1]
 	}
-	order := make([]uint16, len(events))
+	byDay := make([]event.HolidayEvent, len(events))
 	next := make([]uint16, days)
 	copy(next, off[:days])
-	for i, ev := range events {
+	for _, ev := range events {
 		d := ev.Date().Abs() - first
-		order[next[d]] = uint16(i)
+		byDay[next[d]] = ev
 		next[d]++
 	}
-	return &holidayYear{events: events, start: first, order: order, off: off}
+	return &holidayYear{events: events, byDay: byDay, start: first, off: off}
 }
 
-// dayRange returns the bounds in order of the holidays on day abs: the
-// holidays are events[order[lo]] ... events[order[hi-1]], and lo == hi when
-// there are none.
-func (y *holidayYear) dayRange(abs int64) (lo, hi int) {
+// onDay returns the holidays on day abs, in their original order, or nil
+// when there are none. The result shares the cache's backing array and must
+// be treated as read-only; its capacity is clamped to its length, so
+// appending to it allocates rather than overwriting the next day.
+func (y *holidayYear) onDay(abs int64) []event.HolidayEvent {
 	d := abs - y.start
 	if d < 0 || d >= int64(len(y.off)-1) {
-		return 0, 0
+		return nil
 	}
-	return int(y.off[d]), int(y.off[d+1])
-}
-
-// onDay returns a new slice with the holidays on day abs, in their original
-// order, or nil when there are none.
-func (y *holidayYear) onDay(abs int64) []event.HolidayEvent {
-	lo, hi := y.dayRange(abs)
+	lo, hi := y.off[d], y.off[d+1]
 	if lo == hi {
 		return nil
 	}
-	result := make([]event.HolidayEvent, hi-lo)
-	for i := lo; i < hi; i++ {
-		result[i-lo] = y.events[y.order[i]]
-	}
-	return result
+	return y.byDay[lo:hi:hi]
 }
 
 // holidaysForYearCache memoizes HolidaysForYear and its index by day. The
-// map is unbounded (a cached year takes about 15 KiB, 1 KiB of it the index,
+// map is unbounded (a cached year takes about 20 KiB, half of it the index,
 // and the set of (year, il) pairs a process sees is small in practice) and
 // guarded by holidaysForYearMu.
 var (
@@ -903,6 +895,17 @@ var (
 // allocates a new backing array rather than corrupting the cache.)
 func HolidaysForYear(year int, il bool) []event.HolidayEvent {
 	return holidaysForYear(year, il).events
+}
+
+// HolidaysOnDate returns the holidays observed on the given Hebrew date, for
+// either the Diaspora (il=false) or Israel (il=true) schedule, in their
+// HolidaysForYear order, or nil when there are none.
+//
+// Like HolidaysForYear, the result is shared with the cache and must be
+// treated as read-only: do not modify its elements. Its capacity is clamped
+// to its length, so appending to it allocates a new backing array.
+func HolidaysOnDate(hd hdate.HDate, il bool) []event.HolidayEvent {
+	return holidaysForYear(hd.Year(), il).onDay(hd.Abs())
 }
 
 // holidaysForYear returns the memoized holidays of a year with their index

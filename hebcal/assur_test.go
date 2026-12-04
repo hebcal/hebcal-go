@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/stretchr/testify/assert"
@@ -52,22 +51,4 @@ func TestIsAssurBemlachaPolarError(t *testing.T) {
 	// Midnight sun: sunset does not occur, so an error is returned.
 	_, err := hebcal.IsAssurBemelacha(atLoc(t, "2024-06-21T12:00:00", "Europe/Oslo"), &tromso, false, false)
 	assert.Error(err)
-}
-
-func TestHolidaysOnDate(t *testing.T) {
-	assert := assert.New(t)
-	// 15 Nisan 5784 = Pesach I (2024-04-23).
-	hd := hdate.New(5784, hdate.Nisan, 15)
-	events := hebcal.HolidaysOnDate(hd, false)
-	found := false
-	for _, ev := range events {
-		if ev.Desc() == "Pesach I" {
-			found = true
-		}
-	}
-	assert.True(found, "expected Pesach I on 15 Nisan 5784")
-
-	// A random weekday with no holiday.
-	none := hebcal.HolidaysOnDate(hdate.New(5784, hdate.Iyyar, 3), false)
-	assert.Empty(none)
 }

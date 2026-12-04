@@ -27,12 +27,6 @@ import (
 	"github.com/hebcal/hebcal-go/zmanim"
 )
 
-// HolidaysOnDate returns the holidays observed on the given Hebrew date, for
-// either the Diaspora (il=false) or Israel (il=true) schedule.
-func HolidaysOnDate(hd hdate.HDate, il bool) []event.HolidayEvent {
-	return holidaysForYear(hd.Year(), il).onDay(hd.Abs())
-}
-
 // lightCandlesMask matches @hebcal/core: an event that begins a candle-lighting
 // (erev) period.
 const lightCandlesMask = event.LightCandles | event.LightCandlesTzeis
