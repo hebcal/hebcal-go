@@ -8,7 +8,7 @@
 // January 1, 1 CE on the proleptic Gregorian calendar.
 //
 // [ToRD] and [ProlepticToRD] accept the years [MinYear] (-3761, in which
-// Hebrew year 1 begins) to [MaxYear] (9999), and return an error matching
+// Hebrew year 1 begins) to [MaxYear] (29007), and return an error matching
 // [ErrOutOfRange] for any other. [FromRD] and [ProlepticFromRD] are defined
 // for every RD.
 //

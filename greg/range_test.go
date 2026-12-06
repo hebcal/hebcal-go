@@ -25,8 +25,9 @@ func TestRoundTripExtremes(t *testing.T) {
 		{1, time.January, 3, 1},                   // R.D. 1 (Gregorian 1/1/1)
 		{1752, time.September, 2, 639796},         // last Julian day
 		{1752, time.September, 14, 639797},        // first Gregorian day
-		{9999, time.December, 31, 3652059},        // last day ToRD accepts
-		{greg.MaxYear, time.January, 1, 3651695},
+		{9999, time.December, 31, 3652059},
+		{greg.MaxYear, time.January, 1, 10594224},
+		{29007, time.December, 31, 10594588}, // last day ToRD accepts
 	} {
 		rd, err := greg.ToRD(tc.year, tc.month, tc.day)
 		if err != nil || rd != tc.rd {
@@ -51,6 +52,7 @@ func TestProlepticRoundTripExtremes(t *testing.T) {
 		{1752, time.September, 13, 639796},
 		{1752, time.September, 14, 639797},
 		{9999, time.December, 31, 3652059},
+		{29007, time.December, 31, 10594588},
 	} {
 		rd, err := greg.ProlepticToRD(tc.year, tc.month, tc.day)
 		if err != nil || rd != tc.rd {
@@ -104,7 +106,7 @@ func TestToRDOutOfRange(t *testing.T) {
 func TestMustToRDPanics(t *testing.T) {
 	defer func() {
 		if r := recover(); r == nil {
-			t.Error("MustToRD(10000, January, 1) did not panic")
+			t.Error("MustToRD(29008, January, 1) did not panic")
 		}
 	}()
 	greg.MustToRD(greg.MaxYear+1, time.January, 1)
@@ -113,7 +115,7 @@ func TestMustToRDPanics(t *testing.T) {
 // FromRD and ProlepticFromRD are total: every RD, even far outside the
 // range ToRD accepts, gives a valid date, and the next RD the next date.
 func TestFromRDTotal(t *testing.T) {
-	for _, rd := range []greg.RD{math.MinInt32, math.MinInt32 + 1, -1373708, 3652060, math.MaxInt32 - 1, math.MaxInt32} {
+	for _, rd := range []greg.RD{math.MinInt32, math.MinInt32 + 1, -1373708, 10594589, math.MaxInt32 - 1, math.MaxInt32} {
 		y, m, d := greg.FromRD(rd)
 		if m < time.January || m > time.December || d < 1 || d > 31 || y == 0 {
 			t.Errorf("FromRD(%d) = %d-%v-%d", rd, y, m, d)

@@ -40,7 +40,7 @@ func ExampleFromRD_outOfRange() {
 	fmt.Println(err)
 	// Output:
 	// true
-	// invalid Hebrew year 13761 (supported: 1 to 13760)
+	// invalid Hebrew year 32768 (supported: 1 to 32767)
 }
 
 func ExampleMonthFromName() {

@@ -23,8 +23,9 @@ import "time"
 //
 // Adding n to an RD gives the day n days later, and subtracting two gives
 // the number of days between them. Every date this module supports, from
-// the start of Hebrew year 1 (R.D. -1,373,427) to past Gregorian 12/31/9999
-// (R.D. 3,652,059), is far inside the int32 range.
+// the start of Hebrew year 1 (R.D. -1,373,427) to the end of Hebrew year
+// 32767 (R.D. 10,594,613, Gregorian 1/25/29008), is far inside the int32
+// range: under 0.5% of it.
 type RD int32
 
 // Weekday returns the day of the week of rd. R.D. 1 is a Monday.

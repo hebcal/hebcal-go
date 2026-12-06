@@ -4,10 +4,10 @@
 // (Yahrzeit, Birthday) according to the Hebrew calendar.
 //
 // Day numbers are R.D. (Rata Die) numbers of type [greg.RD]. The supported
-// range is Hebrew years [MinYear] (1) to [MaxYear] (13760, the year that
-// contains Gregorian 12/31/9999). The functions that build an HDate or an
-// R.D. from a caller's year return an error matching [ErrOutOfRange] for a
-// year outside it, and the Must variants panic.
+// range is Hebrew years [MinYear] (1) to [MaxYear] (32767, the largest year
+// an int16 holds, which ends on Gregorian 1/25/29008). The functions that
+// build an HDate or an R.D. from a caller's year return an error matching
+// [ErrOutOfRange] for a year outside it, and the Must variants panic.
 //
 // See also https://en.wikipedia.org/wiki/Rata_Die
 package hdate
@@ -33,6 +33,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -141,11 +142,12 @@ type HDate struct {
 // before 1 Tishrei of Hebrew year 1.
 const Epoch greg.RD = -1373428
 
-// The supported range of Hebrew years. MaxYear is the year that contains
-// Gregorian 12/31/9999; it ends in the Gregorian year 10000, on maxRD.
+// The supported range of Hebrew years. MaxYear is the largest year an
+// HDate's int16 year holds. It contains Gregorian 12/31/29007 (greg.MaxYear)
+// and ends on Gregorian 1/25/29008, maxRD.
 const (
 	MinYear = 1
-	MaxYear = 13760
+	MaxYear = math.MaxInt16
 )
 
 // Errors returned for a date this package cannot represent. They are the
@@ -179,9 +181,9 @@ func rdError(rataDie greg.RD) error {
 	return &dateError{fmt.Sprintf("invalid R.D. date %d (supported: %d to %d)", rataDie, Epoch+1, maxRD), ErrOutOfRange}
 }
 
-// maxRD is the last day of Hebrew year MaxYear, Gregorian 10/22/10000.
+// maxRD is the last day of Hebrew year MaxYear, Gregorian 1/25/29008.
 // TestMaxRD checks it.
-const maxRD greg.RD = 3652355
+const maxRD greg.RD = 10594613
 
 // Avg year length in the cycle (19 solar years with 235 lunar months)
 const avgHebrewYearDays float64 = 365.24682220597794
@@ -381,7 +383,7 @@ func MustNew(year int, month HMonth, day int) HDate {
 // FromRD converts absolute Rata Die days to Hebrew date.
 //
 // It returns an error matching ErrOutOfRange if rataDie is on or before
-// Epoch or after the last day of Hebrew year MaxYear (Gregorian 10/22/10000).
+// Epoch or after the last day of Hebrew year MaxYear (Gregorian 1/25/29008).
 func FromRD(rataDie greg.RD) (HDate, error) {
 	if rataDie <= Epoch || rataDie > maxRD {
 		return HDate{}, rdError(rataDie)

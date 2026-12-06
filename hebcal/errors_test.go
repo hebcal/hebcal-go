@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hebcal/hebcal-go/greg"
 	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -108,10 +109,12 @@ func TestRangeErrors(t *testing.T) {
 func TestMaxYearRange(t *testing.T) {
 	for _, opts := range []hebcal.Options{
 		{Year: 9999, Sedrot: true, Omer: true, Molad: true},
-		{Year: 9999, NoJulian: true, Sedrot: true},
-		{Year: 9999, Month: time.December},
+		{Year: 10000, Sedrot: true, Omer: true},
+		{Year: greg.MaxYear, Molad: true},
+		{Year: greg.MaxYear, NoJulian: true},
+		{Year: greg.MaxYear, Month: time.December},
 		{Year: hdate.MaxYear, IsHebrewYear: true, Sedrot: true, Omer: true, Molad: true, ShabbatMevarchim: true, YomKippurKatan: true},
-		{Year: 9990, NumYears: 10},
+		{Year: greg.MaxYear - 9, NumYears: 10},
 		{Year: hdate.MaxYear - 1, IsHebrewYear: true, NumYears: 2},
 		{Start: hdate.MustNew(hdate.MaxYear, hdate.Av, 1), End: hdate.MustNew(hdate.MaxYear, hdate.Elul, 29), AddHebrewDates: true},
 	} {
@@ -125,20 +128,24 @@ func TestMaxYearRange(t *testing.T) {
 			assert.Equal(t, hdate.MaxYear, last.Year(), "%+v", opts)
 		} else {
 			gy, _, _ := last.Greg()
-			assert.Equal(t, 9999, gy, "%+v", opts)
+			want := opts.Year + opts.NumYears - 1
+			if opts.NumYears == 0 {
+				want = opts.Year
+			}
+			assert.Equal(t, want, gy, "%+v", opts)
 		}
 	}
-	// 29 Elul 13760, the last day, is the last Hebrew date event
+	// 29 Elul 32767, the last day, is the last Hebrew date event
 	events, err := hebcal.HebrewCalendar(&hebcal.Options{Year: hdate.MaxYear, IsHebrewYear: true, AddHebrewDates: true})
 	assert.NoError(t, err)
-	assert.Equal(t, "29 Elul 13760", events[len(events)-1].Date().String())
+	assert.Equal(t, "29 Elul 32767", events[len(events)-1].Date().String())
 
 	for _, opts := range []hebcal.Options{
-		{Year: 10000},
-		{Year: 10000, NoJulian: true},
-		{Year: 10000, Month: time.January},
+		{Year: greg.MaxYear + 1},
+		{Year: greg.MaxYear + 1, NoJulian: true},
+		{Year: greg.MaxYear + 1, Month: time.January},
 		{Year: 1 << 40},
-		{Year: 9999, NumYears: 2},
+		{Year: greg.MaxYear, NumYears: 2},
 		{Year: hdate.MaxYear + 1, IsHebrewYear: true},
 		{Year: hdate.MaxYear, IsHebrewYear: true, NumYears: 2},
 		{Year: 1 << 40, IsHebrewYear: true},
@@ -153,11 +160,11 @@ func TestMaxYearRange(t *testing.T) {
 // than a panic.
 func TestOutOfRangeDates(t *testing.T) {
 	_, err := hebcal.HebrewCalendar(&hebcal.Options{Year: 2026, Yahrzeits: []hebcal.UserYahrzeit{
-		{Name: "far future", Date: time.Date(10001, time.January, 1, 0, 0, 0, 0, time.UTC)},
+		{Name: "far future", Date: time.Date(29008, time.January, 26, 0, 0, 0, 0, time.UTC)},
 	}})
 	assert.True(t, errors.Is(err, hdate.ErrOutOfRange), "%v", err)
 
 	loc := zmanim.LookupCity("New York")
-	_, err = hebcal.IsAssurBemelacha(time.Date(10001, time.January, 1, 12, 0, 0, 0, time.UTC), loc, false, false)
+	_, err = hebcal.IsAssurBemelacha(time.Date(29008, time.January, 26, 12, 0, 0, 0, time.UTC), loc, false, false)
 	assert.True(t, errors.Is(err, hdate.ErrOutOfRange), "%v", err)
 }

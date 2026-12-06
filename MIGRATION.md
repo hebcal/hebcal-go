@@ -72,13 +72,18 @@ dow := rd.Weekday()
 
 ### The supported range, and errors instead of panics
 
-hdate supports Hebrew years `hdate.MinYear` (1) to `hdate.MaxYear` (13760,
-the year that contains Gregorian 12/31/9999). Its last day, 29 Elul 13760, is
-Gregorian 10/22/10000. greg's `ToRD` and `ProlepticToRD` accept the years
+hdate supports Hebrew years `hdate.MinYear` (1) to `hdate.MaxYear` (32767,
+the largest year the `int16` in an `HDate` holds). Its last day, 29 Elul 32767,
+is Gregorian 1/25/29008. greg's `ToRD` and `ProlepticToRD` accept the years
 `greg.MinYear` (-3761, in which Hebrew year 1 begins) to `greg.MaxYear`
-(9999). A date outside the range is an error matching `ErrOutOfRange`, never a
-value that wraps. `greg.FromRD` and `greg.ProlepticFromRD` are defined for
-every `RD`.
+(29007, the last whole Gregorian year inside Hebrew year 32767). A date outside
+the range is an error matching `ErrOutOfRange`, never a value that wraps.
+`greg.FromRD` and `greg.ProlepticFromRD` are defined for every `RD`.
+
+As before, `HebrewCalendar` turns off Torah readings, candle-lighting, zmanim
+and daily learning for a calendar that starts after Gregorian 9999 (or before
+100); holidays, Rosh Chodesh, the Omer and the molad go on to the end of the
+range.
 
 So the functions that build a date from a caller's year return an error now,
 and the common ones have a `Must` twin that panics, for values known to be
@@ -106,7 +111,7 @@ rd := greg.MustToRD(2026, time.September, 12)
 
 // After, for a caller's input
 hd, err := hdate.New(year, month, day)
-if errors.Is(err, hdate.ErrOutOfRange) { ... }    // year outside 1-13760
+if errors.Is(err, hdate.ErrOutOfRange) { ... }    // year outside 1-32767
 if errors.Is(err, hdate.ErrInvalidDate) { ... }   // no such month or day
 ```
 
@@ -122,7 +127,7 @@ year now names the supported range.
 `molad.New` and `hebcal.HolidaysForYear` panic for a year past
 `hdate.MaxYear`, as they already did below 1. `hebcal.HebrewCalendar` returns
 the new `hebcal.ErrAfterHebrewMaxYear` for a calendar that would end after
-29 Elul 13760 or ask for a Gregorian year after 9999, and an error for a
+29 Elul 32767 or ask for a Gregorian year after 29007, and an error for a
 `Yahrzeits` date outside the range. `hebcal.IsAssurBemelacha` returns an
 error for a time outside it.
 
@@ -831,4 +836,4 @@ v0.80, from [the section above](#migrating-to-hebcal-go-v080):
 | `hdate.GetYahrzeit`, `hdate.GetBirthdayOrAnniversary` | `hdate.Yahrzeit`, `hdate.BirthdayOrAnniversary` |
 | `greg.IsLeapYear(y)` | `greg.DaysIn(time.February, y) == 29` |
 | `greg.DateToRD(t)` | `greg.ToRD(t.Date())` |
-| any year, wrapping silently past ~9999 | Hebrew years 1-13760, Gregorian years -3761-9999; `ErrOutOfRange` outside |
+| any year, wrapping silently past ~9999 | Hebrew years 1-32767, Gregorian years -3761-29007; `ErrOutOfRange` outside |

@@ -37,7 +37,12 @@ func TestRoundTripExtremes(t *testing.T) {
 		{639796, 5513, hdate.Tishrei, 5, 1752, time.September, 2, false},  // last Julian day
 		{639797, 5513, hdate.Tishrei, 6, 1752, time.September, 14, false}, // first Gregorian day
 		{3652059, 13760, hdate.Cheshvan, 28, 9999, time.December, 31, false},
-		{3652355, 13760, hdate.Elul, 29, 10000, time.October, 22, false}, // last supported day
+		{3652355, 13760, hdate.Elul, 29, 10000, time.October, 22, false},
+		{3652356, 13761, hdate.Tishrei, 1, 10000, time.October, 23, false},
+		{10594224, 32766, hdate.Elul, 23, 29007, time.January, 1, false},
+		{10594231, 32767, hdate.Tishrei, 1, 29007, time.January, 8, false},
+		{10594588, 32767, hdate.Elul, 4, 29007, time.December, 31, false},
+		{10594613, 32767, hdate.Elul, 29, 29008, time.January, 25, false}, // last supported day
 	} {
 		hd, err := hdate.FromRD(tc.rd)
 		if err != nil || hd.Year() != tc.hy || hd.Month() != tc.hm || hd.Day() != tc.hd {
@@ -100,7 +105,7 @@ func TestOutOfRange(t *testing.T) {
 			t.Errorf("ToRD(%d, %d, %d): err = %v, want ErrOutOfRange", tc.year, tc.month, tc.day, err)
 		}
 	}
-	for _, rd := range []greg.RD{hdate.Epoch, hdate.Epoch - 1, 3652356, math.MinInt32, math.MaxInt32} {
+	for _, rd := range []greg.RD{hdate.Epoch, hdate.Epoch - 1, 10594614, math.MinInt32, math.MaxInt32} {
 		if _, err := hdate.FromRD(rd); !errors.Is(err, hdate.ErrOutOfRange) {
 			t.Errorf("FromRD(%d): err = %v, want ErrOutOfRange", rd, err)
 		}
@@ -112,7 +117,7 @@ func TestOutOfRange(t *testing.T) {
 		day   int
 	}{
 		{-3761, time.October, 6},
-		{10000, time.January, 1},
+		{29008, time.January, 1},
 		{math.MaxInt32, time.January, 1},
 	} {
 		if _, err := hdate.FromGregorian(tc.year, tc.month, tc.day); !errors.Is(err, hdate.ErrOutOfRange) {
@@ -122,8 +127,8 @@ func TestOutOfRange(t *testing.T) {
 			t.Errorf("FromTime(%d-%v-%d): err = %v, want ErrOutOfRange", tc.year, tc.month, tc.day, err)
 		}
 	}
-	if _, err := hdate.FromProlepticGregorian(10000, time.January, 1); !errors.Is(err, hdate.ErrOutOfRange) {
-		t.Errorf("FromProlepticGregorian(10000, January, 1): err = %v, want ErrOutOfRange", err)
+	if _, err := hdate.FromProlepticGregorian(29008, time.January, 1); !errors.Is(err, hdate.ErrOutOfRange) {
+		t.Errorf("FromProlepticGregorian(29008, January, 1): err = %v, want ErrOutOfRange", err)
 	}
 	if _, err := hdate.FromGregorian(1752, time.September, 5); !errors.Is(err, hdate.ErrInvalidDate) {
 		t.Errorf("FromGregorian(1752, September, 5): err = %v, want ErrInvalidDate", err)
@@ -158,7 +163,7 @@ func TestMustPanics(t *testing.T) {
 		"MustNew":           func() { hdate.MustNew(hdate.MaxYear+1, hdate.Tishrei, 1) },
 		"MustToRD":          func() { hdate.MustToRD(0, hdate.Tishrei, 1) },
 		"MustFromRD":        func() { hdate.MustFromRD(hdate.Epoch) },
-		"MustFromGregorian": func() { hdate.MustFromGregorian(10000, time.January, 1) },
+		"MustFromGregorian": func() { hdate.MustFromGregorian(29008, time.January, 1) },
 		"Next":              func() { hdate.MustNew(hdate.MaxYear, hdate.Elul, 29).Next() },
 		"Prev":              func() { hdate.MustNew(1, hdate.Tishrei, 1).Prev() },
 		"After":             func() { hdate.MustNew(hdate.MaxYear, hdate.Elul, 29).After(time.Sunday) },
@@ -176,12 +181,12 @@ func TestMustPanics(t *testing.T) {
 
 func TestUnmarshalJSONOutOfRange(t *testing.T) {
 	var hd hdate.HDate
-	err := json.Unmarshal([]byte(`{"hy":13761,"hm":"Tishrei","hd":1}`), &hd)
+	err := json.Unmarshal([]byte(`{"hy":32768,"hm":"Tishrei","hd":1}`), &hd)
 	if !errors.Is(err, hdate.ErrOutOfRange) {
-		t.Errorf("Unmarshal year 13761: err = %v, want ErrOutOfRange", err)
+		t.Errorf("Unmarshal year 32768: err = %v, want ErrOutOfRange", err)
 	}
-	if err := json.Unmarshal([]byte(`{"hy":13760,"hm":"Elul","hd":29}`), &hd); err != nil || hd.Abs() != 3652355 {
-		t.Errorf("Unmarshal 29 Elul 13760 = %+v, %v", hd, err)
+	if err := json.Unmarshal([]byte(`{"hy":32767,"hm":"Elul","hd":29}`), &hd); err != nil || hd.Abs() != 10594613 {
+		t.Errorf("Unmarshal 29 Elul 32767 = %+v, %v", hd, err)
 	}
 }
 

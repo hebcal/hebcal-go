@@ -2,6 +2,9 @@ package hdate
 
 import (
 	"testing"
+	"time"
+
+	"github.com/hebcal/hebcal-go/greg"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -36,12 +39,13 @@ func TestNewYearMatchesElapsedDays(t *testing.T) {
 }
 
 // maxRD is hardcoded; it must be the day before 1 Tishrei of MaxYear+1, and
-// 12/31/9999 must fall in MaxYear.
+// 12/31 of greg.MaxYear must fall in MaxYear.
 func TestMaxRD(t *testing.T) {
 	if want := newYear(MaxYear+1) - 1; maxRD != want {
 		t.Errorf("maxRD = %d, want %d", maxRD, want)
 	}
-	if rh := newYear(MaxYear); rh > 3652059 || newYear(MaxYear+1) <= 3652059 {
-		t.Errorf("R.D. 3652059 (12/31/9999) is not in Hebrew year %d", MaxYear)
+	last := greg.MustToRD(greg.MaxYear, time.December, 31)
+	if newYear(MaxYear) > last || newYear(MaxYear+1) <= last {
+		t.Errorf("R.D. %d (12/31/%d) is not in Hebrew year %d", last, greg.MaxYear, MaxYear)
 	}
 }

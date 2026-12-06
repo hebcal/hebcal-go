@@ -26,11 +26,12 @@ import (
 
 // The supported range of years for ToRD and ProlepticToRD. MinYear is the
 // year in which Hebrew year 1 begins (Julian 10/7/3761 BCE, written -3761
-// here), and MaxYear is the last four-digit year. Every R.D. in this range
-// fits easily in an RD: 12/31/9999 is R.D. 3,652,059.
+// here), and MaxYear is the last year whose every day falls in a Hebrew year
+// hdate supports (its MaxYear, 32767, ends on 1/25/29008). Every R.D. in this
+// range fits easily in an RD: 12/31/29007 is R.D. 10,594,588.
 const (
 	MinYear = -3761
-	MaxYear = 9999
+	MaxYear = 29007
 )
 
 // Errors returned by ToRD and ProlepticToRD. Compare with errors.Is.

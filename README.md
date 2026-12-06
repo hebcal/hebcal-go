@@ -22,8 +22,8 @@ interfaces.
 
 v0.80 moves `github.com/hebcal/greg` and `github.com/hebcal/hdate` into this
 module, as `github.com/hebcal/hebcal-go/greg` and `.../hdate`, and makes R.D.
-day numbers the type `greg.RD` (an `int32`). Hebrew years 1 to 13760 and
-Gregorian years -3761 to 9999 are supported; the functions that build a date
+day numbers the type `greg.RD` (an `int32`). Hebrew years 1 to 32767 and
+Gregorian years -3761 to 29007 are supported; the functions that build a date
 from a year outside them return an error, with `Must` variants that panic.
 The calendar's output is unchanged. See the
 [v0.80 section of MIGRATION.md](MIGRATION.md#migrating-to-hebcal-go-v080).

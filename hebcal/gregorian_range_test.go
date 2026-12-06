@@ -42,14 +42,11 @@ func TestNoSedrotOutsideGregorianRange(t *testing.T) {
 }
 
 func TestOutsideGregorianRangeClearsOptions(t *testing.T) {
-	// Gregorian 0, and Gregorian 10000 (1 Nisan 13760: Hebrew year 13761,
-	// in Gregorian 10001, is past hdate.MaxYear)
-	for _, hd := range []hdate.HDate{hdate.MustNew(3761, hdate.Tishrei, 1), hdate.MustNew(13760, hdate.Nisan, 1)} {
-		y := hd.Year()
+	for _, y := range []int{3761, 13761} { // Gregorian 0 and 10001
 		opts := Options{CandleLighting: true, Sedrot: true, DailySedra: true,
 			DafYomi: true, MishnaYomi: true, YerushalmiYomi: true, NachYomi: true,
 			DailyLearning: []string{"psalms"}}
-		start := hd.Abs()
+		start := hdate.MustNew(y, hdate.Tishrei, 1).Abs()
 		disableOutsideGregorianRange(&opts, start)
 		if opts.CandleLighting || opts.Sedrot || opts.DailySedra || opts.DafYomi ||
 			opts.MishnaYomi || opts.YerushalmiYomi || opts.NachYomi || opts.DailyLearning != nil {
