@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/hebcal/hebcal-go/sedra"
@@ -18,17 +18,17 @@ func TestSedra_Lookup(t *testing.T) {
 	sedraYear := sedra.New(5749, false)
 	assert.Equal(
 		sedra.Parsha{Name: []string{"Sukkot Shabbat Chol ha-Moed"}, Chag: true},
-		sedraYear.Lookup(hdate.FromGregorian(1988, time.October, 1)))
+		sedraYear.Lookup(hdate.MustFromGregorian(1988, time.October, 1)))
 	assert.Equal(
 		sedra.Parsha{Name: []string{"Chayei Sara"}, Num: []int{5}, Chag: false},
-		sedraYear.Lookup(hdate.FromGregorian(1988, time.November, 5)))
+		sedraYear.Lookup(hdate.MustFromGregorian(1988, time.November, 5)))
 	assert.Equal(
 		sedra.Parsha{
 			Name: []string{"Chukat", "Balak"},
 			Num:  []int{39, 40},
 			Chag: false,
 		},
-		sedraYear.Lookup(hdate.FromGregorian(1989, time.July, 15)),
+		sedraYear.Lookup(hdate.MustFromGregorian(1989, time.July, 15)),
 	)
 
 	sedraYear = sedra.New(5781, false)
@@ -38,11 +38,11 @@ func TestSedra_Lookup(t *testing.T) {
 			Num:  []int{29, 30},
 			Chag: false,
 		},
-		sedraYear.Lookup(hdate.FromGregorian(2021, time.April, 24)),
+		sedraYear.Lookup(hdate.MustFromGregorian(2021, time.April, 24)),
 	)
 	assert.Equal(
 		sedra.Parsha{Name: []string{"Bereshit"}, Num: []int{1}, Chag: false},
-		sedraYear.Lookup(hdate.FromGregorian(2020, time.October, 17)))
+		sedraYear.Lookup(hdate.MustFromGregorian(2020, time.October, 17)))
 }
 
 // A date in the last days of a year whose next Shabbat is in the following
@@ -53,16 +53,16 @@ func TestSedra_LookupNextYear(t *testing.T) {
 	sedraYear := sedra.New(5786, false)
 	assert.Equal(
 		sedra.Parsha{Name: []string{"Rosh Hashana"}, Chag: true},
-		sedraYear.Lookup(hdate.New(5786, hdate.Elul, 29)))
+		sedraYear.Lookup(hdate.MustNew(5786, hdate.Elul, 29)))
 	sedraYear = sedra.New(5787, false)
 	assert.Equal(
 		sedra.Parsha{Name: []string{"Rosh Hashana"}, Chag: true},
-		sedraYear.Lookup(hdate.New(5787, hdate.Elul, 29)))
+		sedraYear.Lookup(hdate.MustNew(5787, hdate.Elul, 29)))
 	// 5788 begins on a Thursday, so the Shabbat after it is Ha'azinu.
 	sedraYear = sedra.New(5788, false)
 	assert.Equal(
 		sedra.Parsha{Name: []string{"Ha'azinu"}, Num: []int{53}, Chag: false},
-		sedraYear.Lookup(hdate.New(5788, hdate.Elul, 29)))
+		sedraYear.Lookup(hdate.MustNew(5788, hdate.Elul, 29)))
 }
 
 func TestSedraAshkenazi(t *testing.T) {
@@ -126,7 +126,7 @@ func TestSedraAshkenazi(t *testing.T) {
 		"Nitzavim-Vayeilech",
 	}
 	var got []string
-	hd := hdate.New(5749, hdate.Tishrei, 1)
+	hd := hdate.MustNew(5749, hdate.Tishrei, 1)
 	for hd.Year() == 5749 {
 		parsha := sedraYear.Lookup(hd).Render("ashkenazi")
 		got = append(got, parsha)
@@ -139,7 +139,7 @@ func TestSedraAshkenazi(t *testing.T) {
 
 func ExampleSedra_Lookup() {
 	sedraYear := sedra.New(5749, false)
-	hd := hdate.FromGregorian(1989, time.July, 15)
+	hd := hdate.MustFromGregorian(1989, time.July, 15)
 	parsha := sedraYear.Lookup(hd)
 	fmt.Println(parsha)
 	// Output: Parashat Chukat-Balak
@@ -217,14 +217,14 @@ func TestLookupOutsideYear(t *testing.T) {
 			s := sedra.New(year, il)
 			for delta := -2; delta <= 2; delta++ {
 				other := sedra.New(year+delta, il)
-				start := hdate.New(year+delta, hdate.Tishrei, 1).Abs()
-				end := hdate.New(year+delta+1, hdate.Tishrei, 1).Abs()
+				start := hdate.MustNew(year+delta, hdate.Tishrei, 1).Abs()
+				end := hdate.MustNew(year+delta+1, hdate.Tishrei, 1).Abs()
 				for abs := start; abs < end; abs += 3 {
 					want := other.LookupByRD(abs)
 					got := s.LookupByRD(abs)
 					if !reflect.DeepEqual(want, got) {
 						t.Fatalf("year %d il=%v, date %s: got %v, want %v",
-							year, il, hdate.FromRD(abs), got, want)
+							year, il, hdate.MustFromRD(abs), got, want)
 					}
 				}
 			}

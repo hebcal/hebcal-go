@@ -3,8 +3,8 @@ package event_test
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/molad"
 	"github.com/stretchr/testify/assert"
 )
@@ -47,7 +47,7 @@ func TestUses12HourClock(t *testing.T) {
 }
 
 func TestMoladEventClock(t *testing.T) {
-	hd := hdate.New(5786, hdate.Sivan, 29)
+	hd := hdate.MustNew(5786, hdate.Sivan, 29)
 	m := molad.New(5786, hdate.Tamuz)
 	assert.Contains(t, event.NewMoladEvent(hd, m, "Tammuz", "US", event.ClockAuto).Render("en"),
 		"Molad Tammuz: Monday, 6:46am")

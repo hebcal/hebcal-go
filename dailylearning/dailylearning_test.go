@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -36,7 +36,7 @@ func TestDailyLearningRegistry(t *testing.T) {
 		return mockEvent{date: hd, desc: "Mock Learning"}
 	}
 
-	startDate := hdate.New(5780, hdate.Tishrei, 1)
+	startDate := hdate.MustNew(5780, hdate.Tishrei, 1)
 
 	// Test Has before addition
 	assert.False(t, Has("TestCal"))
@@ -47,7 +47,7 @@ func TestDailyLearningRegistry(t *testing.T) {
 	assert.True(t, Has("testcal")) // case insensitivity
 
 	// Test Lookup
-	hd := hdate.New(5780, hdate.Cheshvan, 1)
+	hd := hdate.MustNew(5780, hdate.Cheshvan, 1)
 	ev := Lookup("TestCal", hd, false)
 	assert.NotNil(t, ev)
 	assert.Equal(t, "Mock Learning", ev.Render("en"))
@@ -82,7 +82,7 @@ func TestRegistryConcurrentUse(t *testing.T) {
 	fn := func(hd hdate.HDate, il bool) event.CalEvent {
 		return mockEvent{date: hd, desc: "Concurrent"}
 	}
-	hd := hdate.New(5786, hdate.Tishrei, 1)
+	hd := hdate.MustNew(5786, hdate.Tishrei, 1)
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(2)

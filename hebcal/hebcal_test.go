@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/hebcal/hebcal-go/dailylearning"
@@ -122,8 +122,8 @@ func TestHebrewCalendarSedrotOnly(t *testing.T) {
 func TestHebrewCalendarCandles(t *testing.T) {
 	loc := zmanim.LookupCity("Chicago")
 	opts := &hebcal.Options{
-		Start:          hdate.New(5782, hdate.Elul, 25),
-		End:            hdate.New(5783, hdate.Tishrei, 8),
+		Start:          hdate.MustNew(5782, hdate.Elul, 25),
+		End:            hdate.MustNew(5783, hdate.Tishrei, 8),
 		CandleLighting: true,
 		Location:       loc,
 		HavdalahMins:   50,
@@ -152,8 +152,8 @@ func TestHebrewCalendarCandles(t *testing.T) {
 func TestHebrewCalendarSuppressHavdalah(t *testing.T) {
 	loc := zmanim.LookupCity("Chicago")
 	base := hebcal.Options{
-		Start:          hdate.New(5782, hdate.Elul, 25),
-		End:            hdate.New(5783, hdate.Tishrei, 8),
+		Start:          hdate.MustNew(5782, hdate.Elul, 25),
+		End:            hdate.MustNew(5783, hdate.Tishrei, 8),
 		CandleLighting: true,
 		Location:       loc,
 	}
@@ -196,8 +196,8 @@ func TestHebrewCalendarSuppressHavdalah(t *testing.T) {
 func TestHebrewCalendarChanukahCandles(t *testing.T) {
 	loc := zmanim.LookupCity("Jerusalem")
 	opts := &hebcal.Options{
-		Start:          hdate.New(5783, hdate.Kislev, 24),
-		End:            hdate.New(5783, hdate.Tevet, 2),
+		Start:          hdate.MustNew(5783, hdate.Kislev, 24),
+		End:            hdate.MustNew(5783, hdate.Tevet, 2),
 		CandleLighting: true,
 		Location:       loc,
 	}
@@ -285,8 +285,8 @@ func TestHebrewCalendarLocale(t *testing.T) {
 		CandleLighting: true,
 		Location:       loc,
 		HavdalahMins:   50,
-		Start:          hdate.FromGregorian(2022, time.January, 1),
-		End:            hdate.FromGregorian(2022, time.January, 8),
+		Start:          hdate.MustFromGregorian(2022, time.January, 1),
+		End:            hdate.MustFromGregorian(2022, time.January, 8),
 	}
 	checkEvents(t, "es", opts, []string{
 		"2022-01-01 Parashá Vaera",
@@ -359,7 +359,7 @@ func TestNoModern(t *testing.T) {
 }
 
 func TestDailyZemanim(t *testing.T) {
-	hd := hdate.New(5782, hdate.Kislev, 23)
+	hd := hdate.MustNew(5782, hdate.Kislev, 23)
 	loc := zmanim.LookupCity("Providence")
 	opts := &hebcal.Options{
 		Start:       hd,
@@ -389,7 +389,7 @@ func TestDailyZemanim(t *testing.T) {
 }
 
 func TestDailyZemanimSortedByTime(t *testing.T) {
-	hd := hdate.New(5780, hdate.Adar1, 13)
+	hd := hdate.MustNew(5780, hdate.Adar1, 13)
 	opts := &hebcal.Options{
 		Start:                hd,
 		End:                  hd,
@@ -436,14 +436,14 @@ func TestShabbatOrder(t *testing.T) {
 			Location:         boston,
 		}
 	}
-	checkEvents(t, "en", opts(hdate.New(5781, hdate.Kislev, 26)), []string{
+	checkEvents(t, "en", opts(hdate.MustNew(5781, hdate.Kislev, 26)), []string{
 		"2020-12-12 Parashat Vayeshev",
 		"2020-12-12 Molad Tevet: Tuesday, 4:51am and 2 chalakim",
 		"2020-12-12 Shabbat Mevarchim Chodesh Tevet",
 		"2020-12-12 Chanukah: 3 Candles: 4:59pm",
 		"2020-12-12 Havdalah: 4:59pm",
 	})
-	checkEvents(t, "en", opts(hdate.New(5781, hdate.Adar1, 29)), []string{
+	checkEvents(t, "en", opts(hdate.MustNew(5781, hdate.Adar1, 29)), []string{
 		"2021-03-13 Parashat Vayakhel-Pekudei",
 		"2021-03-13 Shabbat HaChodesh",
 		"2021-03-13 Molad Nisan: Saturday, 7:03pm and 5 chalakim",
@@ -453,7 +453,7 @@ func TestShabbatOrder(t *testing.T) {
 }
 
 func TestDailyZemanim_He(t *testing.T) {
-	hd := hdate.New(5782, hdate.Kislev, 23)
+	hd := hdate.MustNew(5782, hdate.Kislev, 23)
 	loc := zmanim.LookupCity("Providence")
 	opts := &hebcal.Options{
 		Start:       hd,
@@ -483,7 +483,7 @@ func TestDailyZemanim_He(t *testing.T) {
 }
 
 func TestDailyZemanim_Ashkenazi(t *testing.T) {
-	hd := hdate.New(5782, hdate.Kislev, 23)
+	hd := hdate.MustNew(5782, hdate.Kislev, 23)
 	loc := zmanim.LookupCity("Providence")
 	opts := &hebcal.Options{
 		Start:       hd,
@@ -570,8 +570,8 @@ func TestHebrewCalendarZmanimOnly(t *testing.T) {
 	assert := assert.New(t)
 	loc := zmanim.LookupCity("Amsterdam")
 	opts := hebcal.Options{
-		Start:       hdate.New(5783, hdate.Sivan, 9),
-		End:         hdate.New(5783, hdate.Sivan, 9),
+		Start:       hdate.MustNew(5783, hdate.Sivan, 9),
+		End:         hdate.MustNew(5783, hdate.Sivan, 9),
 		Location:    loc,
 		DailyZmanim: true,
 	}
@@ -583,8 +583,8 @@ func TestHebrewCalendarZmanimOnly(t *testing.T) {
 func TestHebrewCalendar1752CE(t *testing.T) {
 	opts := &hebcal.Options{
 		AddHebrewDates: true,
-		Start:          hdate.New(5512, hdate.Elul, 29),
-		End:            hdate.New(5513, hdate.Tishrei, 10),
+		Start:          hdate.MustNew(5512, hdate.Elul, 29),
+		End:            hdate.MustNew(5513, hdate.Tishrei, 10),
 	}
 	checkEvents(t, "en", opts, []string{
 		"1752-08-28 29th of Elul, 5512",
@@ -610,8 +610,8 @@ func TestHebrewCalendar1752CE(t *testing.T) {
 
 func TestHebrewCalendarYahrzeit(t *testing.T) {
 	opts := &hebcal.Options{
-		Start:                   hdate.New(5728, hdate.Tishrei, 1),
-		End:                     hdate.New(5728, hdate.Tishrei, 30),
+		Start:                   hdate.MustNew(5728, hdate.Tishrei, 1),
+		End:                     hdate.MustNew(5728, hdate.Tishrei, 30),
 		AddHebrewDatesForEvents: true,
 		NoHolidays:              true,
 		Yahrzeits: []hebcal.UserYahrzeit{
@@ -629,8 +629,8 @@ func TestHebrewCalendarYahrzeit(t *testing.T) {
 
 func TestHebrewCalendarInfile(t *testing.T) {
 	opts := &hebcal.Options{
-		Start:                   hdate.New(5728, hdate.Tishrei, 1),
-		End:                     hdate.New(5728, hdate.Tishrei, 30),
+		Start:                   hdate.MustNew(5728, hdate.Tishrei, 1),
+		End:                     hdate.MustNew(5728, hdate.Tishrei, 30),
 		AddHebrewDatesForEvents: true,
 		NoHolidays:              true,
 		UserEvents: []hebcal.UserEventSpec{
@@ -653,8 +653,8 @@ func TestAddHebrewDatesForEventsIgnoresLearning(t *testing.T) {
 		return event.NewHolidayEvent(hd, "Reading", event.DailyLearning, "")
 	})
 	opts := &hebcal.Options{
-		Start:                   hdate.New(5787, hdate.Tishrei, 9),
-		End:                     hdate.New(5787, hdate.Tishrei, 12),
+		Start:                   hdate.MustNew(5787, hdate.Tishrei, 9),
+		End:                     hdate.MustNew(5787, hdate.Tishrei, 12),
 		AddHebrewDatesForEvents: true,
 		DailyLearning:           []string{"testLearningEveryDay"},
 	}
@@ -672,8 +672,8 @@ func TestAddHebrewDatesForEventsIgnoresLearning(t *testing.T) {
 
 func TestShabbatMevarchimWithNoHolidays(t *testing.T) {
 	opts := &hebcal.Options{
-		Start:            hdate.New(5787, hdate.Tishrei, 1),
-		End:              hdate.New(5787, hdate.Kislev, 30),
+		Start:            hdate.MustNew(5787, hdate.Tishrei, 1),
+		End:              hdate.MustNew(5787, hdate.Kislev, 30),
 		NoHolidays:       true,
 		ShabbatMevarchim: true,
 	}
@@ -694,8 +694,8 @@ func TestShabbatMevarchimWithNoHolidays(t *testing.T) {
 
 func TestChanukahEmojiKeycap(t *testing.T) {
 	opts := &hebcal.Options{
-		Start:          hdate.New(5783, hdate.Kislev, 24),
-		End:            hdate.New(5783, hdate.Tevet, 3),
+		Start:          hdate.MustNew(5783, hdate.Kislev, 24),
+		End:            hdate.MustNew(5783, hdate.Tevet, 3),
 		CandleLighting: true,
 		Location:       zmanim.LookupCity("Jerusalem"),
 	}

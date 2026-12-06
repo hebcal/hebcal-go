@@ -3,8 +3,9 @@ package hebcal_test
 import (
 	"errors"
 	"testing"
+	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/stretchr/testify/assert"
@@ -41,7 +42,7 @@ func TestOptionErrors(t *testing.T) {
 		{"tisha bav", hebcal.Options{CandleLighting: true, Location: chicago, TishaBavEndMins: 20, TishaBavEndDeg: 6.45},
 			hebcal.ErrTishaBavEndMinsAndDeg, hebcal.ErrMutuallyExclusive,
 			"opts.TishaBavEndMins and opts.TishaBavEndDeg are mutually exclusive"},
-		{"start without end", hebcal.Options{Start: hdate.New(5786, hdate.Tishrei, 1)},
+		{"start without end", hebcal.Options{Start: hdate.MustNew(5786, hdate.Tishrei, 1)},
 			hebcal.ErrStartRequiresEnd, nil, "opts.Start requires opts.End"},
 		{"hebrew year", hebcal.Options{Year: -5, IsHebrewYear: true},
 			hebcal.ErrInvalidHebrewYear, nil, "invalid Hebrew year"},
@@ -77,7 +78,7 @@ func TestUnusableLocation(t *testing.T) {
 	_, err = hebcal.HebrewCalendar(&hebcal.Options{Year: 2026, Location: badZone})
 	assert.NoError(t, err)
 
-	_, err = hebcal.IsAssurBemelacha(hdate.New(5786, hdate.Tishrei, 1).Gregorian(), badZone, false, false)
+	_, err = hebcal.IsAssurBemelacha(hdate.MustNew(5786, hdate.Tishrei, 1).Gregorian(), badZone, false, false)
 	assert.True(t, errors.Is(err, zmanim.ErrTimeZone), "%v", err)
 }
 
@@ -100,4 +101,63 @@ func TestRangeErrors(t *testing.T) {
 	events, err = hebcal.HebrewCalendar(&hebcal.Options{Year: 1, IsHebrewYear: true, Sedrot: true, Omer: true, Molad: true})
 	assert.NoError(t, err)
 	assert.NotEmpty(t, events)
+}
+
+// The last supported years work through their last day; one more is an
+// error, never a wrapped date.
+func TestMaxYearRange(t *testing.T) {
+	for _, opts := range []hebcal.Options{
+		{Year: 9999, Sedrot: true, Omer: true, Molad: true},
+		{Year: 9999, NoJulian: true, Sedrot: true},
+		{Year: 9999, Month: time.December},
+		{Year: hdate.MaxYear, IsHebrewYear: true, Sedrot: true, Omer: true, Molad: true, ShabbatMevarchim: true, YomKippurKatan: true},
+		{Year: 9990, NumYears: 10},
+		{Year: hdate.MaxYear - 1, IsHebrewYear: true, NumYears: 2},
+		{Start: hdate.MustNew(hdate.MaxYear, hdate.Av, 1), End: hdate.MustNew(hdate.MaxYear, hdate.Elul, 29), AddHebrewDates: true},
+	} {
+		opts := opts
+		events, err := hebcal.HebrewCalendar(&opts)
+		if !assert.NoError(t, err, "%+v", opts) || !assert.NotEmpty(t, events) {
+			continue
+		}
+		last := events[len(events)-1].Date()
+		if opts.IsHebrewYear || opts.Start != (hdate.HDate{}) {
+			assert.Equal(t, hdate.MaxYear, last.Year(), "%+v", opts)
+		} else {
+			gy, _, _ := last.Greg()
+			assert.Equal(t, 9999, gy, "%+v", opts)
+		}
+	}
+	// 29 Elul 13760, the last day, is the last Hebrew date event
+	events, err := hebcal.HebrewCalendar(&hebcal.Options{Year: hdate.MaxYear, IsHebrewYear: true, AddHebrewDates: true})
+	assert.NoError(t, err)
+	assert.Equal(t, "29 Elul 13760", events[len(events)-1].Date().String())
+
+	for _, opts := range []hebcal.Options{
+		{Year: 10000},
+		{Year: 10000, NoJulian: true},
+		{Year: 10000, Month: time.January},
+		{Year: 1 << 40},
+		{Year: 9999, NumYears: 2},
+		{Year: hdate.MaxYear + 1, IsHebrewYear: true},
+		{Year: hdate.MaxYear, IsHebrewYear: true, NumYears: 2},
+		{Year: 1 << 40, IsHebrewYear: true},
+	} {
+		opts := opts
+		_, err := hebcal.HebrewCalendar(&opts)
+		assert.True(t, errors.Is(err, hebcal.ErrAfterHebrewMaxYear), "%+v: %v", opts, err)
+	}
+}
+
+// A yahrzeit or a time the Hebrew calendar cannot hold is an error rather
+// than a panic.
+func TestOutOfRangeDates(t *testing.T) {
+	_, err := hebcal.HebrewCalendar(&hebcal.Options{Year: 2026, Yahrzeits: []hebcal.UserYahrzeit{
+		{Name: "far future", Date: time.Date(10001, time.January, 1, 0, 0, 0, 0, time.UTC)},
+	}})
+	assert.True(t, errors.Is(err, hdate.ErrOutOfRange), "%v", err)
+
+	loc := zmanim.LookupCity("New York")
+	_, err = hebcal.IsAssurBemelacha(time.Date(10001, time.January, 1, 12, 0, 0, 0, time.UTC), loc, false, false)
+	assert.True(t, errors.Is(err, hdate.ErrOutOfRange), "%v", err)
 }

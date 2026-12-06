@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/stretchr/testify/assert"
 )
@@ -16,7 +16,7 @@ func candleTimes(t *testing.T, opts Options, start, end string) string {
 	t.Helper()
 	s, _ := time.Parse("2006-01-02", start)
 	e, _ := time.Parse("2006-01-02", end)
-	opts.Start, opts.End = hdate.FromTime(s), hdate.FromTime(e)
+	opts.Start, opts.End = hdate.MustFromGregorian(s.Date()), hdate.MustFromGregorian(e.Date())
 	opts.CandleLighting = true
 	events, err := HebrewCalendar(&opts)
 	if err != nil {

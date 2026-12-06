@@ -18,15 +18,17 @@ package hebcal
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 import (
+	"errors"
+	"fmt"
 	"math"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/hebcal/greg"
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/dailylearning"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/molad"
 	"github.com/hebcal/hebcal-go/omer"
 	"github.com/hebcal/hebcal-go/sedra"
@@ -136,17 +138,17 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 		currentYear  = -1
 		holidaysYear *holidayYear
 		sedraYear    sedra.Sedra
-		beginOmer    int64
-		endOmer      int64
+		beginOmer    greg.RD
+		endOmer      greg.RD
 		userEvents   []event.UserEvent
 		klMonthKey   = -1
 		klEv         KiddushLevanaEvent
 		klOk         bool
 	)
-	firstWeekday := time.Weekday(startAbs % 7)
+	firstWeekday := startAbs.Weekday()
 	events := make([]event.CalEvent, 0, 20)
 	for abs := startAbs; abs <= endAbs; abs++ {
-		hd := hdate.FromRD(abs)
+		hd := hdate.MustFromRD(abs) // startAbs and endAbs are in range
 		hyear := hd.Year()
 		if hyear != currentYear {
 			currentYear = hyear
@@ -155,15 +157,14 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 				sedraYear = sedra.New(hyear, il)
 			}
 			if opts.Omer {
-				beginOmer = hdate.ToRD(hyear, hdate.Nisan, 16)
-				endOmer = hdate.ToRD(hyear, hdate.Sivan, 5)
+				beginOmer = hdate.MustToRD(hyear, hdate.Nisan, 16)
+				endOmer = hdate.MustToRD(hyear, hdate.Sivan, 5)
 			}
 			numUserEvents := len(opts.Yahrzeits) + len(opts.UserEvents)
 			if numUserEvents != 0 {
 				userEvents = make([]event.UserEvent, 0, numUserEvents)
-				for _, yahrzeit := range opts.Yahrzeits {
-					origDate := hdate.FromTime(yahrzeit.Date)
-					observedDate, err := hdate.GetYahrzeit(currentYear, origDate)
+				for i, yahrzeit := range opts.Yahrzeits {
+					observedDate, err := hdate.Yahrzeit(currentYear, opts.yahrzeitDates[i])
 					if err == nil {
 						userEvents = append(userEvents, event.NewUserEvent(
 							observedDate,
@@ -173,9 +174,10 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 				for _, userEv := range opts.UserEvents {
 					// Watch for ShortKislev and LongCheshvan
 					if userEv.Day <= hdate.DaysInMonth(userEv.Month, hyear) {
-						userEvents = append(userEvents, event.NewUserEvent(
-							hdate.New(hyear, userEv.Month, userEv.Day),
-							userEv.Desc))
+						// New also refuses a month or day that never exists
+						if hd, err := hdate.New(hyear, userEv.Month, userEv.Day); err == nil {
+							userEvents = append(userEvents, event.NewUserEvent(hd, userEv.Desc))
+						}
 					}
 				}
 			}
@@ -321,7 +323,7 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 
 // hebrewEpoch is the R.D. day of 1 Tishrei of Hebrew year 1, the first day
 // that has a Hebrew date.
-var hebrewEpoch = hdate.ToRD(1, hdate.Tishrei, 1)
+const hebrewEpoch = hdate.Epoch + 1
 
 // calConfig is what HebrewCalendar works from: a private copy of the caller's
 // Options, validated and normalized (defaults filled in, the Israel
@@ -333,11 +335,13 @@ type calConfig struct {
 	clock clock
 	// yerushalmiCalendar is the registered name of the Yerushalmi Yomi edition
 	yerushalmiCalendar string
+	// yahrzeitDates[i] is the Hebrew date of Options.Yahrzeits[i].Date
+	yahrzeitDates []hdate.HDate
 }
 
 // newCalConfig copies and normalizes options, and returns the range of R.D.
 // days the calendar covers.
-func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs int64, err error) {
+func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs greg.RD, err error) {
 	cfg = &calConfig{}
 	if options != nil {
 		cfg.Options = *options
@@ -362,6 +366,17 @@ func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs int64, err
 	}
 	if startAbs < hebrewEpoch {
 		return nil, 0, 0, ErrBeforeHebrewEpoch
+	}
+	if endAbs > hdate.MustToRD(hdate.MaxYear, hdate.Elul, 29) {
+		return nil, 0, 0, ErrAfterHebrewMaxYear
+	}
+	if len(opts.Yahrzeits) != 0 {
+		cfg.yahrzeitDates = make([]hdate.HDate, len(opts.Yahrzeits))
+		for i, y := range opts.Yahrzeits {
+			if cfg.yahrzeitDates[i], err = hdate.FromTime(y.Date); err != nil {
+				return nil, 0, 0, fmt.Errorf("opts.Yahrzeits[%d]: %w", i, err)
+			}
+		}
 	}
 	if opts.CandleLighting || opts.KiddushLevanaMaharil || opts.SunriseSunset || opts.DailyZmanim {
 		// The location is about to be used for times: check it once, here,
@@ -391,8 +406,8 @@ func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs int64, err
 // Torah portion and daily learning for a calendar that begins before the
 // (proleptic) Gregorian year 100 or after 9999: dates no schedule or zmanim
 // calculation is meaningful for. opts is HebrewCalendar's private copy.
-func disableOutsideGregorianRange(opts *Options, startAbs int64) {
-	gy, _, _ := hdate.FromRD(startAbs).ProlepticGreg()
+func disableOutsideGregorianRange(opts *Options, startAbs greg.RD) {
+	gy, _, _ := greg.ProlepticFromRD(startAbs)
 	if gy >= 100 && gy <= 9999 {
 		return
 	}
@@ -409,7 +424,7 @@ func disableOutsideGregorianRange(opts *Options, startAbs int64) {
 // getStartAndEnd returns the first and last R.D. day of the calendar. It
 // turns opts.CandleLighting off for years too early for candle-lighting
 // times; opts is HebrewCalendar's private copy.
-func getStartAndEnd(opts *Options) (int64, int64, error) {
+func getStartAndEnd(opts *Options) (greg.RD, greg.RD, error) {
 	hasStart := opts.Start != hdate.HDate{}
 	hasEnd := opts.End != hdate.HDate{}
 	if hasStart != hasEnd {
@@ -423,7 +438,10 @@ func getStartAndEnd(opts *Options) (int64, int64, error) {
 		t := time.Now()
 		gy, gm, gd := t.Date()
 		if opts.IsHebrewYear {
-			today := hdate.FromGregorian(gy, gm, gd)
+			today, err := hdate.FromGregorian(gy, gm, gd)
+			if err != nil {
+				return 0, 0, err
+			}
 			year = today.Year()
 		} else {
 			year = gy
@@ -440,16 +458,22 @@ func getStartAndEnd(opts *Options) (int64, int64, error) {
 		if year < 5514 {
 			opts.CandleLighting = false
 		}
-		startDate := hdate.New(year, hdate.Tishrei, 1)
+		lastYear := year + numYears - 1
+		if year > hdate.MaxYear || lastYear > hdate.MaxYear {
+			return 0, 0, ErrAfterHebrewMaxYear
+		}
+		if lastYear < 1 {
+			return 0, 0, ErrInvalidHebrewYear
+		}
 		// for full Hebrew year, start on Erev Rosh Hashana which
 		// is technically in the previous Hebrew year
 		// (but conveniently lets us get candle-lighting time for Erev)
-		startAbs := startDate.Abs()
+		startAbs := hdate.MustToRD(year, hdate.Tishrei, 1)
 		if year > 1 {
 			startAbs--
 		}
-		endDate := hdate.New(year+numYears, hdate.Tishrei, 1)
-		return startAbs, endDate.Abs() - 1, nil
+		// the last day of lastYear, the day before Rosh Hashana of the next
+		return startAbs, hdate.MustToRD(lastYear, hdate.Elul, 29), nil
 	}
 	// disable candle-lighting times for very early dates
 	if year < 1753 {
@@ -462,29 +486,41 @@ func getStartAndEnd(opts *Options) (int64, int64, error) {
 	if opts.Month != 0 {
 		month = opts.Month
 	}
-	var startAbs int64
+	toRD := greg.ToRD
 	if opts.NoJulian {
-		startAbs = greg.ProlepticToRD(year, month, 1)
-	} else {
-		startAbs = greg.ToRD(year, month, 1)
+		toRD = greg.ProlepticToRD
+	}
+	startAbs, err := toRD(year, month, 1)
+	if err != nil {
+		return 0, 0, gregorianRangeError(year, err)
 	}
 	if opts.Month != 0 {
-		endAbs := startAbs + int64(greg.DaysIn(opts.Month, year))
-		return startAbs, endAbs - 1, nil
+		return startAbs, startAbs + greg.RD(greg.DaysIn(opts.Month, year)) - 1, nil
 	}
-	var endAbs int64
-	if opts.NoJulian {
-		endAbs = greg.ProlepticToRD(year+numYears, time.January, 1)
-	} else {
-		endYear := year + numYears
-		// historical Gregorian calendar has no year 0; 1 BC (-1) is
-		// followed directly by 1 AD (+1), so skip over 0
-		if year < 0 && endYear >= 0 {
-			endYear++
-		}
-		endAbs = greg.ToRD(endYear, time.January, 1)
+	lastYear := year + numYears - 1
+	// historical Gregorian calendar has no year 0; 1 BC (-1) is
+	// followed directly by 1 AD (+1), so skip over 0
+	if !opts.NoJulian && year < 0 && lastYear >= 0 {
+		lastYear++
 	}
-	return startAbs, endAbs - 1, nil
+	endAbs, err := toRD(lastYear, time.December, 31)
+	if err != nil {
+		return 0, 0, gregorianRangeError(lastYear, err)
+	}
+	return startAbs, endAbs, nil
+}
+
+// gregorianRangeError turns greg's error for a Gregorian year outside
+// [greg.MinYear, greg.MaxYear] into the calendar's own.
+func gregorianRangeError(year int, err error) error {
+	switch {
+	case !errors.Is(err, greg.ErrOutOfRange):
+		return err
+	case year < greg.MinYear:
+		return ErrBeforeHebrewEpoch
+	default:
+		return ErrAfterHebrewMaxYear
+	}
 }
 
 func intAbs(x int) int {

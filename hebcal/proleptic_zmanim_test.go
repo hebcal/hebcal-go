@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/stretchr/testify/assert"
@@ -20,8 +20,8 @@ func TestZmanimAreProlepticBefore1752(t *testing.T) {
 	timesFor := func(noJulian bool) []time.Time {
 		// Year < 1753 turns candle lighting off, so give an explicit range.
 		opts := hebcal.Options{
-			Start:    hdate.New(5460, hdate.Tishrei, 1),
-			End:      hdate.New(5461, hdate.Elul, 29),
+			Start:    hdate.MustNew(5460, hdate.Tishrei, 1),
+			End:      hdate.MustNew(5461, hdate.Elul, 29),
 			Location: zmanim.LookupCity("Jerusalem"), IL: true,
 			CandleLighting: true, KiddushLevanaMaharil: true,
 			NoJulian: noJulian,

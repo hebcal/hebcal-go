@@ -21,7 +21,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-go/event"
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -87,7 +87,10 @@ func IsAssurBemelacha(currentTime time.Time, loc *zmanim.Location, il bool, useE
 		return false, errors.New("could not determine sunset")
 	}
 	// time.Time is proleptic Gregorian, so convert without the Julian switch.
-	hd := hdate.FromProlepticGregorian(currentTime.Date())
+	hd, err := hdate.FromProlepticGregorian(currentTime.Date())
+	if err != nil {
+		return false, err
+	}
 	dow := hd.Weekday()
 	events := HolidaysOnDate(hd, il)
 	// erev Shabbat, Yom Tov or Yom Tov sheni and after shkiah

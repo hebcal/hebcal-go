@@ -72,6 +72,10 @@ var (
 	// Hebrew year 1 (in the Gregorian year -3761), where no Hebrew date
 	// exists.
 	ErrBeforeHebrewEpoch = errors.New("calendar begins before Hebrew year 1")
+	// ErrAfterHebrewMaxYear: the calendar would end after the last day of
+	// Hebrew year hdate.MaxYear (13760, which contains Gregorian
+	// 12/31/9999), or asks for a Gregorian year after greg.MaxYear (9999).
+	ErrAfterHebrewMaxYear = errors.New("calendar ends after Hebrew year 13760")
 )
 
 // optionError is an error about one option that also matches the kind of

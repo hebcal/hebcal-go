@@ -3,8 +3,8 @@ package event_test
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/sedra"
 	"github.com/stretchr/testify/assert"
 )
@@ -19,7 +19,7 @@ func TestHolidayEvent_Basename(t *testing.T) {
 }
 
 func TestHebrewDateEvent(t *testing.T) {
-	hd := hdate.New(5781, hdate.Sivan, 3)
+	hd := hdate.MustNew(5781, hdate.Sivan, 3)
 	ev := event.NewHebrewDateEvent(hd)
 	assert.Equal(t, "3 Sivan 5781", ev.Basename())
 	assert.Equal(t, "3rd of Sivan, 5781", ev.Render("en"))
@@ -31,17 +31,17 @@ func TestHebrewDateEvent(t *testing.T) {
 	assert.Equal(t, "ג׳ סִיוָן", event.RenderBrief(ev, "he"))
 	assert.Equal(t, "3. Сиван", event.RenderBrief(ev, "ru"))
 	// the first day of the year keeps its year
-	ev = event.NewHebrewDateEvent(hdate.New(5787, hdate.Tishrei, 1))
+	ev = event.NewHebrewDateEvent(hdate.MustNew(5787, hdate.Tishrei, 1))
 	assert.Equal(t, "1st of Tishrei, 5787", event.RenderBrief(ev, "en"))
 	// typographic apostrophe, one-m Tamuz, catalog month names
-	assert.Equal(t, "1st of Sh’vat, 5786", event.NewHebrewDateEvent(hdate.New(5786, hdate.Shvat, 1)).Render("en"))
-	assert.Equal(t, "17th of Tamuz", event.RenderBrief(event.NewHebrewDateEvent(hdate.New(5786, hdate.Tamuz, 17)), "en"))
-	assert.Equal(t, "10th of Teves", event.RenderBrief(event.NewHebrewDateEvent(hdate.New(5786, hdate.Tevet, 10)), "ashkenazi"))
+	assert.Equal(t, "1st of Sh’vat, 5786", event.NewHebrewDateEvent(hdate.MustNew(5786, hdate.Shvat, 1)).Render("en"))
+	assert.Equal(t, "17th of Tamuz", event.RenderBrief(event.NewHebrewDateEvent(hdate.MustNew(5786, hdate.Tamuz, 17)), "en"))
+	assert.Equal(t, "10th of Teves", event.RenderBrief(event.NewHebrewDateEvent(hdate.MustNew(5786, hdate.Tevet, 10)), "ashkenazi"))
 }
 
 func TestRenderBrief(t *testing.T) {
 	ykk := event.NewHolidayEvent(
-		hdate.New(5786, hdate.Kislev, 29),
+		hdate.MustNew(5786, hdate.Kislev, 29),
 		"Yom Kippur Katan Tevet",
 		event.MinorFast|event.YomKippurKatan,
 		"")
@@ -49,9 +49,9 @@ func TestRenderBrief(t *testing.T) {
 	assert.Equal(t, "Yom Kippur Katan", event.RenderBrief(ykk, "en"))
 	assert.Equal(t, "יוֹם כִּפּוּר קָטָן", event.RenderBrief(ykk, "he"))
 	// an event with no brief form renders in full
-	purim := event.NewHolidayEvent(hdate.New(5786, hdate.Adar1, 14), "Purim", event.MinorHoliday, "")
+	purim := event.NewHolidayEvent(hdate.MustNew(5786, hdate.Adar1, 14), "Purim", event.MinorHoliday, "")
 	assert.Equal(t, "Purim", event.RenderBrief(purim, "en"))
-	parsha := event.NewParshaEvent(hdate.New(5786, hdate.Cheshvan, 5),
+	parsha := event.NewParshaEvent(hdate.MustNew(5786, hdate.Cheshvan, 5),
 		sedra.Parsha{Name: []string{"Noach"}, Num: []int{2}}, false)
 	assert.Equal(t, "Parashat Noach", event.RenderBrief(parsha, "en"))
 }
@@ -62,7 +62,7 @@ func TestParshaEvent_Render(t *testing.T) {
 		Num:  []int{42, 43},
 		Chag: false,
 	}
-	hd := hdate.New(5783, hdate.Tamuz, 26)
+	hd := hdate.MustNew(5783, hdate.Tamuz, 26)
 	ev := event.NewParshaEvent(hd, parsha, false)
 	assert.Equal(t, "Parashat Matot-Masei", ev.Render("en"))
 	assert.Equal(t, "Глава Матот-Масей", ev.Render("ru"))
@@ -70,7 +70,7 @@ func TestParshaEvent_Render(t *testing.T) {
 }
 
 func TestYomKippurKatanEvent(t *testing.T) {
-	hd := hdate.New(5771, hdate.Tevet, 29)
+	hd := hdate.MustNew(5771, hdate.Tevet, 29)
 	ev := event.NewHolidayEvent(
 		hd,
 		"Yom Kippur Katan Sivan",
@@ -84,7 +84,7 @@ func TestYomKippurKatanEvent(t *testing.T) {
 }
 
 func TestRoshHashanaLocale(t *testing.T) {
-	hd := hdate.New(5771, hdate.Tishrei, 1)
+	hd := hdate.MustNew(5771, hdate.Tishrei, 1)
 	ev := event.NewHolidayEvent(
 		hd,
 		"Rosh Hashana 5771",
@@ -100,7 +100,7 @@ func TestRoshHashanaLocale(t *testing.T) {
 // A caller can build a holiday whose description is shorter than its flags
 // suggest; rendering it must not slice past the end of the string.
 func TestRenderShortDescriptions(t *testing.T) {
-	hd := hdate.New(5786, hdate.Shvat, 1)
+	hd := hdate.MustNew(5786, hdate.Shvat, 1)
 	for _, tc := range []struct {
 		desc  string
 		flags event.Flags

@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 )
 
 func TestTimedEventGetCategories(t *testing.T) {
-	hd := hdate.New(5784, hdate.Nisan, 14)
+	hd := hdate.MustNew(5784, hdate.Nisan, 14)
 	when := time.Date(2024, time.April, 22, 19, 0, 0, 0, time.UTC)
 	opts := &Options{}
 	tests := []struct {

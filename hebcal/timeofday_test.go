@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/dailylearning"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,7 +17,7 @@ func renderDayByTimeOfDay(t *testing.T, year int, month time.Month, day int) []s
 		return event.NewHolidayEvent(hd, "Daily learning", event.DailyLearning, "")
 	})
 	toronto := zmanim.MustNewLocation("Toronto", "CA", 43.70011, -79.4163, 0, "America/Toronto")
-	hd := hdate.FromGregorian(year, month, day)
+	hd := hdate.MustFromGregorian(year, month, day)
 	events, err := HebrewCalendar(&Options{
 		Start:                hd,
 		End:                  hd,
@@ -88,7 +88,7 @@ func TestTimeOfDayErevTishaBav(t *testing.T) {
 }
 
 func TestTimeOfDayExported(t *testing.T) {
-	hd := hdate.New(5787, hdate.Tishrei, 14)
+	hd := hdate.MustNew(5787, hdate.Tishrei, 14)
 	assert.Equal(t, DayPartLearning,
 		DayPartOf(event.NewHolidayEvent(hd, "Psalms 1", event.DailyLearning, "")))
 	assert.Equal(t, DayPartEvening,

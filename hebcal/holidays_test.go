@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/hebcal/hebcal-go/event"
@@ -711,7 +711,7 @@ func TestBeHaB(t *testing.T) {
 	check(&hebcal.Options{Mask: event.BeHaB, Year: 5784, IsHebrewYear: true}, want5784)
 	// Pesach Sheni (14 Iyyar) is skipped
 	check(&hebcal.Options{BeHaB: true, NoHolidays: true, Year: 5785, IsHebrewYear: true,
-		Start: hdate.New(5785, hdate.Iyyar, 1), End: hdate.New(5785, hdate.Iyyar, 29)}, []string{
+		Start: hdate.MustNew(5785, hdate.Iyyar, 1), End: hdate.MustNew(5785, hdate.Iyyar, 29)}, []string{
 		"2025-05-05 Ta’anit BeHaB",
 		"2025-05-08 Ta’anit BeHaB",
 		"2025-05-15 Ta’anit BeHaB",
@@ -768,7 +768,7 @@ func TestAdarBasenameKeepsNumeral(t *testing.T) {
 func TestHolidaysOnDate(t *testing.T) {
 	assert := assert.New(t)
 	// 15 Nisan 5784 = Pesach I (2024-04-23).
-	hd := hdate.New(5784, hdate.Nisan, 15)
+	hd := hdate.MustNew(5784, hdate.Nisan, 15)
 	events := hebcal.HolidaysOnDate(hd, false)
 	found := false
 	for _, ev := range events {
@@ -779,7 +779,7 @@ func TestHolidaysOnDate(t *testing.T) {
 	assert.True(found, "expected Pesach I on 15 Nisan 5784")
 
 	// A random weekday with no holiday.
-	none := hebcal.HolidaysOnDate(hdate.New(5784, hdate.Iyyar, 3), false)
+	none := hebcal.HolidaysOnDate(hdate.MustNew(5784, hdate.Iyyar, 3), false)
 	assert.Empty(none)
 
 	// The result is shared with the cache, but appending to it must not

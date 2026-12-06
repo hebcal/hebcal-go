@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/molad"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/stretchr/testify/assert"
@@ -15,8 +15,8 @@ import (
 func kiddushLevanaMonth(t *testing.T, loc *zmanim.Location, hyear int, hmonth hdate.HMonth) KiddushLevanaEvent {
 	t.Helper()
 	opts := Options{
-		Start:                hdate.New(hyear, hmonth, 1),
-		End:                  hdate.New(hyear, hmonth, hdate.DaysInMonth(hmonth, hyear)),
+		Start:                hdate.MustNew(hyear, hmonth, 1),
+		End:                  hdate.MustNew(hyear, hmonth, hdate.DaysInMonth(hmonth, hyear)),
 		Location:             loc,
 		KiddushLevanaMaharil: true,
 		NoHolidays:           true,
@@ -140,8 +140,8 @@ func TestKiddushLevanaOnePerMonth(t *testing.T) {
 func TestKiddushLevanaOnlyInRange(t *testing.T) {
 	count := func(start, end int) int {
 		opts := Options{
-			Start:                hdate.New(5787, hdate.Tishrei, start),
-			End:                  hdate.New(5787, hdate.Tishrei, end),
+			Start:                hdate.MustNew(5787, hdate.Tishrei, start),
+			End:                  hdate.MustNew(5787, hdate.Tishrei, end),
 			Location:             zmanim.LookupCity("New York"),
 			KiddushLevanaMaharil: true,
 			NoHolidays:           true,
@@ -157,8 +157,8 @@ func TestKiddushLevanaOnlyInRange(t *testing.T) {
 
 func TestKiddushLevanaMask(t *testing.T) {
 	opts := Options{
-		Start:    hdate.New(5787, hdate.Cheshvan, 1),
-		End:      hdate.New(5787, hdate.Cheshvan, 29),
+		Start:    hdate.MustNew(5787, hdate.Cheshvan, 1),
+		End:      hdate.MustNew(5787, hdate.Cheshvan, 29),
 		Location: zmanim.LookupCity("New York"),
 		Mask:     event.KiddushLevana,
 	}
@@ -189,8 +189,8 @@ func TestKiddushLevanaIgnoresCandleOnlyOptions(t *testing.T) {
 	}
 	newYork := zmanim.LookupCity("New York")
 	events, err := HebrewCalendar(conflicting(Options{
-		Start:                hdate.New(5787, hdate.Cheshvan, 1),
-		End:                  hdate.New(5787, hdate.Cheshvan, 29),
+		Start:                hdate.MustNew(5787, hdate.Cheshvan, 1),
+		End:                  hdate.MustNew(5787, hdate.Cheshvan, 29),
 		Location:             newYork,
 		KiddushLevanaMaharil: true,
 		NoHolidays:           true,
@@ -231,7 +231,7 @@ func TestKiddushLevanaSortedByTime(t *testing.T) {
 		"13 Adar I 5787 Havdalah: 6:05pm",
 		"13 Adar I 5787 Latest Kiddush Levana: 11:40pm",
 		"14 Adar I 5787 Purim Katan",
-	}, render(hdate.New(5787, hdate.Adar1, 12), hdate.New(5787, hdate.Adar1, 14)))
+	}, render(hdate.MustNew(5787, hdate.Adar1, 12), hdate.MustNew(5787, hdate.Adar1, 14)))
 	// at dawn, before the fast begins
 	assert.Equal(t, []string{
 		"13 Adar 5780 Latest Kiddush Levana: 5:42am",
@@ -239,5 +239,5 @@ func TestKiddushLevanaSortedByTime(t *testing.T) {
 		"13 Adar 5780 Ta’anit Esther",
 		"13 Adar 5780 Erev Purim",
 		"13 Adar 5780 Fast ends: 7:18pm",
-	}, render(hdate.New(5780, hdate.Adar1, 13), hdate.New(5780, hdate.Adar1, 13)))
+	}, render(hdate.MustNew(5780, hdate.Adar1, 13), hdate.MustNew(5780, hdate.Adar1, 13)))
 }

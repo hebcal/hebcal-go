@@ -5,12 +5,12 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"golang.org/x/text/unicode/norm"
 )
 
 func TestOmerWords(t *testing.T) {
-	hd := hdate.New(5787, hdate.Nisan, 16)
+	hd := hdate.MustNew(5787, hdate.Nisan, 16)
 	for _, tc := range []struct {
 		day                    int
 		anaBekoach, word, lett string
@@ -47,7 +47,7 @@ func TestOmerWordTables(t *testing.T) {
 }
 
 func ExampleOmerEvent_AnaBekoachWord() {
-	ev := MustNewOmerEvent(hdate.New(5787, hdate.Nisan, 22), 7)
+	ev := MustNewOmerEvent(hdate.MustNew(5787, hdate.Nisan, 22), 7)
 	fmt.Println(ev.AnaBekoachWord())
 	fmt.Println(ev.LamnatzeachWord())
 	fmt.Println(ev.LamnatzeachLetter())

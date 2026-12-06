@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/zmanim"
 )
 
@@ -15,8 +15,8 @@ func shabbatWeekEvents(t *testing.T) []event.CalEvent {
 	t.Helper()
 	loc := zmanim.LookupCity("New York")
 	opts := &Options{
-		Start:            hdate.FromGregorian(2026, time.June, 12),
-		End:              hdate.FromGregorian(2026, time.June, 13),
+		Start:            hdate.MustFromGregorian(2026, time.June, 12),
+		End:              hdate.MustFromGregorian(2026, time.June, 13),
 		CandleLighting:   true,
 		Sedrot:           true,
 		ShabbatMevarchim: true,

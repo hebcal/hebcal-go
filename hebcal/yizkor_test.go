@@ -3,8 +3,8 @@ package hebcal
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -37,7 +37,7 @@ func TestYizkor(t *testing.T) {
 
 func TestYizkorFollowsItsHoliday(t *testing.T) {
 	events, err := HebrewCalendar(&Options{
-		Start: hdate.New(5786, hdate.Tishrei, 10), End: hdate.New(5786, hdate.Tishrei, 10),
+		Start: hdate.MustNew(5786, hdate.Tishrei, 10), End: hdate.MustNew(5786, hdate.Tishrei, 10),
 		Mask: event.MajorFast | event.Yizkor,
 	})
 	assert.NoError(t, err)

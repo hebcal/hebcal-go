@@ -23,8 +23,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/sedra"
 )
 
@@ -254,22 +255,22 @@ func tzomGedaliahDate(rh hdate.HDate) hdate.HDate {
 	if rh.Weekday() == time.Thursday {
 		offset = 1
 	}
-	return hdate.New(rh.Year(), hdate.Tishrei, 3+offset)
+	return hdate.MustNew(rh.Year(), hdate.Tishrei, 3+offset)
 }
 
 func taanitEstherDate(pesach hdate.HDate) hdate.HDate {
-	var offset int64 = 31
+	var offset greg.RD = 31
 	if pesach.Weekday() == time.Tuesday {
 		offset = 33
 	}
-	return hdate.FromRD(pesach.Abs() - offset)
+	return hdate.MustFromRD(pesach.Abs() - offset)
 }
 
 func taanitBechorotDate(pesach hdate.HDate) hdate.HDate {
 	if pesach.Prev().Weekday() == time.Saturday {
-		return hdate.FromRD(hdate.DayOnOrBefore(time.Thursday, pesach.Abs()))
+		return hdate.MustFromRD(pesach.Abs().OnOrBefore(time.Thursday))
 	}
-	return hdate.New(pesach.Year(), hdate.Nisan, 14)
+	return hdate.MustNew(pesach.Year(), hdate.Nisan, 14)
 }
 
 // DayPart is the part of the day in which an event falls, as far as that
@@ -401,7 +402,7 @@ func nextMonthName(year int, month hdate.HMonth) (string, hdate.HMonth) {
 	if month == hdate.HMonth(monthsInYear) {
 		nextMonth = hdate.Nisan
 	}
-	nextMonthName := hdate.New(year, nextMonth, 1).MonthName("en")
+	nextMonthName := hdate.MustNew(year, nextMonth, 1).MonthName("en")
 	return nextMonthName, nextMonth
 }
 
@@ -416,14 +417,16 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 	events := make([]event.HolidayEvent, 0, 120)
 	// standard holidays that don't shift based on year
 	for _, h := range staticHolidays {
-		ev := event.NewHolidayEvent(hdate.New(year, h.mm, h.dd), h.desc, h.flags, h.emoji)
+		ev := event.NewHolidayEvent(hdate.MustNew(year, h.mm, h.dd), h.desc, h.flags, h.emoji)
 		ev.CholHaMoedDay = h.chmDay
 		events = append(events, ev)
 	}
 	// variable holidays
-	roshHashana := hdate.New(year, hdate.Tishrei, 1)
-	nextRh := hdate.New(year+1, hdate.Tishrei, 1)
-	pesach := hdate.New(year, hdate.Nisan, 15)
+	roshHashana := hdate.MustNew(year, hdate.Tishrei, 1)
+	// the R.D. of the next Rosh Hashana, which for MaxYear is past the
+	// last day an HDate can hold
+	nextRhAbs := hdate.MustToRD(year, hdate.Elul, 29) + 1
+	pesach := hdate.MustNew(year, hdate.Nisan, 15)
 	pesachAbs := pesach.Abs()
 	events = append(events,
 		event.NewHolidayEvent(
@@ -432,7 +435,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			event.Chag|event.LightCandlesTzeis,
 			"🍏🍯"),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, 7+roshHashana.Abs())),
+			hdate.MustFromRD((7+roshHashana.Abs()).OnOrBefore(time.Saturday)),
 			"Shabbat Shuva",
 			event.SpecialShabbat,
 			""),
@@ -442,12 +445,12 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			event.MinorFast,
 			""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, pesachAbs-43)),
+			hdate.MustFromRD((pesachAbs-43).OnOrBefore(time.Saturday)),
 			"Shabbat Shekalim",
 			event.SpecialShabbat,
 			""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, pesachAbs-30)),
+			hdate.MustFromRD((pesachAbs-30).OnOrBefore(time.Saturday)),
 			"Shabbat Zachor",
 			event.SpecialShabbat,
 			""),
@@ -457,17 +460,17 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			event.MinorFast,
 			""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, pesachAbs-14)-7),
+			hdate.MustFromRD((pesachAbs-14).OnOrBefore(time.Saturday)-7),
 			"Shabbat Parah",
 			event.SpecialShabbat,
 			""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, pesachAbs-14)),
+			hdate.MustFromRD((pesachAbs-14).OnOrBefore(time.Saturday)),
 			"Shabbat HaChodesh",
 			event.SpecialShabbat,
 			""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, pesachAbs-1)),
+			hdate.MustFromRD((pesachAbs-1).OnOrBefore(time.Saturday)),
 			"Shabbat HaGadol",
 			event.SpecialShabbat,
 			""),
@@ -477,14 +480,14 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			event.MinorFast,
 			""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, nextRh.Abs()-4)),
+			hdate.MustFromRD((nextRhAbs-4).OnOrBefore(time.Saturday)),
 			"Leil Selichot",
 			event.MinorHoliday,
 			"🕍"),
 	)
 	if pesach.Weekday() == time.Sunday {
 		events = append(events, event.NewHolidayEvent(
-			hdate.New(year, hdate.Adar2, 16),
+			hdate.MustNew(year, hdate.Adar2, 16),
 			"Purim Meshulash",
 			event.MinorHoliday,
 			""),
@@ -492,21 +495,21 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 	}
 	if hdate.IsLeapYear(year) {
 		events = append(events, event.NewHolidayEvent(
-			hdate.New(year, hdate.Adar1, 14),
+			hdate.MustNew(year, hdate.Adar1, 14),
 			"Purim Katan",
 			event.MinorHoliday,
 			"🎭️"))
 		events = append(events, event.NewHolidayEvent(
-			hdate.New(year, hdate.Adar1, 15),
+			hdate.MustNew(year, hdate.Adar1, 15),
 			"Shushan Purim Katan",
 			event.MinorHoliday,
 			"🎭️"))
 	}
 	var chanukah7 hdate.HDate
 	if hdate.ShortKislev(year) {
-		chanukah7 = hdate.New(year, hdate.Tevet, 1)
+		chanukah7 = hdate.MustNew(year, hdate.Tevet, 1)
 	} else {
-		chanukah7 = hdate.New(year, hdate.Kislev, 30)
+		chanukah7 = hdate.MustNew(year, hdate.Kislev, 30)
 	}
 	// On the 1st day of Rosh Chodesh Tevet
 	events = append(events,
@@ -517,7 +520,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			""))
 	for candles := 2; candles <= 6; candles++ {
 		events = append(events, chanukahEvent(
-			hdate.New(year, hdate.Kislev, 23+candles),
+			hdate.MustNew(year, hdate.Kislev, 23+candles),
 			"Chanukah: "+strconv.Itoa(candles)+" Candles",
 			event.MinorHoliday|event.ChanukahCandles,
 			chanukahCandlesEmoji(candles), candles-1))
@@ -541,14 +544,14 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			chanukahEmoji, 8))
 
 	// Tisha BAv and the 3 weeks
-	var tamuz17 = hdate.New(year, hdate.Tamuz, 17)
+	var tamuz17 = hdate.MustNew(year, hdate.Tamuz, 17)
 	if tamuz17.Weekday() == time.Saturday {
 		tamuz17 = tamuz17.Next()
 	}
 	events = append(events,
 		event.NewHolidayEvent(tamuz17, "Tzom Tammuz", event.MinorFast, ""))
 
-	var av9dt = hdate.New(year, hdate.Av, 9)
+	var av9dt = hdate.MustNew(year, hdate.Av, 9)
 	var av9title = "Tish'a B'Av"
 	if av9dt.Weekday() == time.Saturday {
 		av9dt = av9dt.Next()
@@ -557,7 +560,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 	var av9abs = av9dt.Abs()
 	events = append(events,
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, av9abs)),
+			hdate.MustFromRD(av9abs.OnOrBefore(time.Saturday)),
 			"Shabbat Chazon",
 			event.SpecialShabbat,
 			""),
@@ -568,7 +571,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			""),
 		event.NewHolidayEvent(av9dt, av9title, event.MajorFast, ""),
 		event.NewHolidayEvent(
-			hdate.FromRD(hdate.DayOnOrBefore(time.Saturday, av9abs+7)),
+			hdate.MustFromRD((av9abs+7).OnOrBefore(time.Saturday)),
 			"Shabbat Nachamu",
 			event.SpecialShabbat,
 			""))
@@ -588,7 +591,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 		} else {
 			day = 4
 		}
-		var tmpDate = hdate.New(year, hdate.Iyyar, day)
+		var tmpDate = hdate.MustNew(year, hdate.Iyyar, day)
 		events = append(events,
 			event.NewHolidayEvent(
 				tmpDate,
@@ -605,7 +608,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 
 	if year >= 5711 {
 		// Yom HaShoah first observed in 1951
-		var nisan27dt = hdate.New(year, hdate.Nisan, 27)
+		var nisan27dt = hdate.MustNew(year, hdate.Nisan, 27)
 		/* When the actual date of Yom Hashoah falls on a Friday, the
 		 * state of Israel observes Yom Hashoah on the preceding
 		 * Thursday. When it falls on a Sunday, Yom Hashoah is observed
@@ -631,7 +634,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 			if h.suppressEmoji {
 				emoji = ""
 			}
-			hd := hdate.New(year, h.mm, h.dd)
+			hd := hdate.MustNew(year, h.mm, h.dd)
 			dow := hd.Weekday()
 			if h.friSatMovetoThu && (dow == time.Friday || dow == time.Saturday) {
 				hd = hd.OnOrBefore(time.Thursday)
@@ -665,17 +668,17 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 		prevMonth := hdate.HMonth(prevMonthNum)
 		prevMonthNumDays := hdate.DaysInMonth(prevMonth, prevMonthYear)
 		month := hdate.HMonth(i)
-		monthName := hdate.New(year, month, 1).MonthName("en")
+		monthName := hdate.MustNew(year, month, 1).MonthName("en")
 		desc := "Rosh Chodesh " + monthName
 		if prevMonthNumDays == 30 {
 			events = append(events,
 				event.NewHolidayEvent(
-					hdate.New(year, prevMonth, 30),
+					hdate.MustNew(year, prevMonth, 30),
 					desc,
 					event.RoshChodesh,
 					""),
 				event.NewHolidayEvent(
-					hdate.New(year, month, 1),
+					hdate.MustNew(year, month, 1),
 					desc,
 					event.RoshChodesh,
 					""),
@@ -683,7 +686,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 		} else if month != hdate.Tishrei {
 			events = append(events,
 				event.NewHolidayEvent(
-					hdate.New(year, month, 1),
+					hdate.MustNew(year, month, 1),
 					desc,
 					event.RoshChodesh,
 					""))
@@ -696,7 +699,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 		nextMonthName, _ := nextMonthName(year, month)
 		events = append(events,
 			event.NewHolidayEvent(
-				hdate.New(year, month, 29).OnOrBefore(time.Saturday),
+				hdate.MustNew(year, month, 29).OnOrBefore(time.Saturday),
 				"Shabbat Mevarchim Chodesh "+nextMonthName,
 				event.ShabbatMevarchim,
 				""))
@@ -712,7 +715,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 		if nextMonth == hdate.Tishrei || nextMonth == hdate.Cheshvan || nextMonth == hdate.Tevet {
 			continue
 		}
-		ykk := hdate.New(year, month, 29)
+		ykk := hdate.MustNew(year, month, 29)
 		dow := ykk.Weekday()
 		if dow == time.Friday || dow == time.Saturday {
 			ykk = ykk.OnOrBefore(time.Thursday)
@@ -728,19 +731,19 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 
 	// Ta'anit BeHaB: Monday, Thursday, Monday after Rosh Chodesh Cheshvan and Iyyar
 	for _, month := range []hdate.HMonth{hdate.Cheshvan, hdate.Iyyar} {
-		rc := hdate.New(year, month, 1)
-		shabbos := hdate.DayOnOrBefore(time.Saturday, rc.Abs()+6)
+		rc := hdate.MustNew(year, month, 1)
+		shabbos := (rc.Abs() + 6).OnOrBefore(time.Saturday)
 		if shabbos == rc.Abs() {
 			shabbos += 7
 		}
 		fastDays := []hdate.HDate{
-			hdate.FromRD(shabbos + 2),
-			hdate.FromRD(shabbos + 5),
-			hdate.FromRD(shabbos + 9),
+			hdate.MustFromRD(shabbos + 2),
+			hdate.MustFromRD(shabbos + 5),
+			hdate.MustFromRD(shabbos + 9),
 		}
 		// Pesach Sheni: move the last fast to 17 Iyyar
 		if month == hdate.Iyyar && fastDays[2].Day() == 14 {
-			fastDays[2] = hdate.New(year, hdate.Iyyar, 17)
+			fastDays[2] = hdate.MustNew(year, hdate.Iyyar, 17)
 		}
 		for _, hd := range fastDays {
 			events = append(events, event.NewHolidayEvent(
@@ -765,7 +768,7 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 	if birkatHaChamaRD != 0 {
 		events = append(events,
 			event.NewHolidayEvent(
-				hdate.FromRD(birkatHaChamaRD),
+				hdate.MustFromRD(birkatHaChamaRD),
 				"Birkat Hachamah",
 				event.MinorHoliday,
 				"☀️"))
@@ -782,16 +785,16 @@ func getAllHolidaysForYear(year int) []event.HolidayEvent {
 //
 // Due to drift, this will eventually slip into Iyyar
 //   - 2 Iyyar 7141 (Gregorian year 3381)
-func getBirkatHaChama(year int) int64 {
+func getBirkatHaChama(year int) greg.RD {
 	startMonth := hdate.Nisan
 	startDay := 1
 	if hdate.IsLeapYear(year) {
 		startMonth = hdate.Adar2
 		startDay = 20
 	}
-	baseRD := hdate.ToRD(year, startMonth, startDay)
+	baseRD := hdate.MustToRD(year, startMonth, startDay)
 	for day := 0; day <= 40; day++ {
-		rataDie := baseRD + int64(day)
+		rataDie := baseRD + greg.RD(day)
 		elapsed := rataDie + 1373429
 		if elapsed%10227 == 172 {
 			return rataDie
@@ -817,7 +820,7 @@ type holidaysYearKey struct {
 type holidayYear struct {
 	events []event.HolidayEvent
 	byDay  []event.HolidayEvent
-	start  int64    // R.D. day that off[0] stands for
+	start  greg.RD  // R.D. day that off[0] stands for
 	off    []uint16 // len = days covered + 1
 }
 
@@ -825,8 +828,8 @@ func newHolidayYear(year int, events []event.HolidayEvent) *holidayYear {
 	// The index normally covers 1 Tishrei of year through the end of Elul;
 	// it widens to take in any holiday dated outside that, so that a
 	// lookup never misses one.
-	first := hdate.ToRD(year, hdate.Tishrei, 1)
-	last := hdate.ToRD(year+1, hdate.Tishrei, 1) - 1
+	first := hdate.MustToRD(year, hdate.Tishrei, 1)
+	last := hdate.MustToRD(year, hdate.Elul, 29)
 	for _, ev := range events {
 		abs := ev.Date().Abs()
 		if abs < first {
@@ -862,9 +865,9 @@ func newHolidayYear(year int, events []event.HolidayEvent) *holidayYear {
 // when there are none. The result shares the cache's backing array and must
 // be treated as read-only; its capacity is clamped to its length, so
 // appending to it allocates rather than overwriting the next day.
-func (y *holidayYear) onDay(abs int64) []event.HolidayEvent {
-	d := abs - y.start
-	if d < 0 || d >= int64(len(y.off)-1) {
+func (y *holidayYear) onDay(abs greg.RD) []event.HolidayEvent {
+	d := int(abs - y.start)
+	if d < 0 || d >= len(y.off)-1 {
 		return nil
 	}
 	lo, hi := y.off[d], y.off[d+1]
@@ -886,8 +889,8 @@ var (
 // HolidaysForYear returns all holidays in the given Hebrew year, for either
 // the Diaspora (il=false) or Israel (il=true) schedule.
 //
-// year must be a valid Hebrew year, 1 or later; an earlier year panics, as
-// in github.com/hebcal/hdate.
+// year must be in [hdate.MinYear, hdate.MaxYear]; another year panics, as
+// for hdate.MustNew.
 //
 // The result is memoized and shared between callers, so it must be treated as
 // read-only: do not modify the returned slice or its elements. (The slice is

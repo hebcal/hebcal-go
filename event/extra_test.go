@@ -3,15 +3,15 @@ package event_test
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/molad"
 	"github.com/hebcal/hebcal-go/sedra"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestHebrewDateEvent_Extra(t *testing.T) {
-	hd := hdate.New(5781, hdate.Sivan, 3)
+	hd := hdate.MustNew(5781, hdate.Sivan, 3)
 	ev := event.NewHebrewDateEvent(hd)
 	assert.Equal(t, hd, ev.Date())
 	assert.Equal(t, event.HebrewDate, ev.Flags())
@@ -20,7 +20,7 @@ func TestHebrewDateEvent_Extra(t *testing.T) {
 }
 
 func TestHolidayEvent_Extra(t *testing.T) {
-	hd := hdate.New(5781, hdate.Sivan, 6)
+	hd := hdate.MustNew(5781, hdate.Sivan, 6)
 	ev := event.NewHolidayEvent(
 		hd,
 		"Shavuot I",
@@ -89,7 +89,7 @@ func TestHolidayEvent_Extra(t *testing.T) {
 
 	// Test Render for Rosh Hashana Hebrew
 	evRoshHashana := event.NewHolidayEvent(
-		hdate.New(5781, hdate.Tishrei, 1),
+		hdate.MustNew(5781, hdate.Tishrei, 1),
 		"Rosh Hashana 5781",
 		event.Chag,
 		"")
@@ -121,7 +121,7 @@ func TestHolidayEvent_Extra(t *testing.T) {
 }
 
 func TestMevarchimChodeshEvent(t *testing.T) {
-	hd := hdate.New(5786, hdate.Sivan, 25)
+	hd := hdate.MustNew(5786, hdate.Sivan, 25)
 	m := molad.New(5786, hdate.Tamuz)
 	ev := event.NewMevarchimChodeshEvent(hd, "Tammuz", m)
 
@@ -139,7 +139,7 @@ func TestMevarchimChodeshEvent(t *testing.T) {
 }
 
 func TestMoladEvent(t *testing.T) {
-	hd := hdate.New(5786, hdate.Sivan, 29)
+	hd := hdate.MustNew(5786, hdate.Sivan, 29)
 	m := molad.New(5786, hdate.Tamuz)
 
 	ev := event.NewMoladEvent(hd, m, "Tammuz", "US", event.ClockAuto)
@@ -203,7 +203,7 @@ func TestMoladEvent(t *testing.T) {
 }
 
 func TestUserEvent(t *testing.T) {
-	hd := hdate.New(5780, hdate.Nisan, 15)
+	hd := hdate.MustNew(5780, hdate.Nisan, 15)
 	ev := event.NewUserEvent(
 		hd,
 		"My Event")
@@ -217,7 +217,7 @@ func TestUserEvent(t *testing.T) {
 }
 
 func TestParshaEvent_Extra(t *testing.T) {
-	hd := hdate.New(5780, hdate.Nisan, 15)
+	hd := hdate.MustNew(5780, hdate.Nisan, 15)
 	p := sedra.Parsha{
 		Name: []string{"Noach"},
 		Num:  []int{2},

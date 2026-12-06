@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/hebcal/hebcal-go/event"
@@ -34,7 +34,7 @@ func TestCandleLightingFlags(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.date+" "+c.label, func(t *testing.T) {
 			d, _ := time.Parse("2006-01-02", c.date)
-			hd := hdate.FromTime(d)
+			hd := hdate.MustFromGregorian(d.Date())
 			events, err := hebcal.HebrewCalendar(&hebcal.Options{
 				Start: hd, End: hd, CandleLighting: true, Location: loc,
 			})

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/hebcal/hebcal-go/event"
@@ -64,8 +64,8 @@ func TestTimedEventEmoji(t *testing.T) {
 
 func TestChanukahCandleLightingIsTheHoliday(t *testing.T) {
 	events := calendar(t, &hebcal.Options{
-		Start:          hdate.New(5783, hdate.Kislev, 25),
-		End:            hdate.New(5783, hdate.Kislev, 29), // Friday 6th candle
+		Start:          hdate.MustNew(5783, hdate.Kislev, 25),
+		End:            hdate.MustNew(5783, hdate.Kislev, 29), // Friday 6th candle
 		CandleLighting: true,
 		Location:       zmanim.LookupCity("Jerusalem"),
 	})
@@ -94,21 +94,21 @@ func TestCandleLightingMemo(t *testing.T) {
 		return out
 	}
 	// Friday 23 Nisan 5787: the coming Shabbat's portion
-	evs := calendar(t, opts(hdate.New(5787, hdate.Nisan, 23), hdate.New(5787, hdate.Nisan, 23)))
+	evs := calendar(t, opts(hdate.MustNew(5787, hdate.Nisan, 23), hdate.MustNew(5787, hdate.Nisan, 23)))
 	assert.Equal(t, []string{"Parashat Achrei Mot"}, memos(evs, "en"))
 	assert.Equal(t, []string{"פָּרָשַׁת אַחֲרֵי מוֹת"}, memos(evs, "he"))
 	// Friday 18 Tishrei 5786, Chol HaMoed Sukkot: the festival reading
-	evs = calendar(t, opts(hdate.New(5786, hdate.Tishrei, 18), hdate.New(5786, hdate.Tishrei, 18)))
+	evs = calendar(t, opts(hdate.MustNew(5786, hdate.Tishrei, 18), hdate.MustNew(5786, hdate.Tishrei, 18)))
 	assert.Equal(t, []string{"Sukkot Shabbat Chol ha-Moed"}, memos(evs, "en"))
 	// Candle-lighting before Yom Tov has no memo of its own
-	evs = calendar(t, opts(hdate.New(5787, hdate.Nisan, 14), hdate.New(5787, hdate.Nisan, 14)))
+	evs = calendar(t, opts(hdate.MustNew(5787, hdate.Nisan, 14), hdate.MustNew(5787, hdate.Nisan, 14)))
 	assert.Equal(t, []string{""}, memos(evs, "en"))
 }
 
 func TestMevarchimAndYKKMemo(t *testing.T) {
 	evs := calendar(t, &hebcal.Options{
-		Start:            hdate.New(5787, hdate.Cheshvan, 1),
-		End:              hdate.New(5787, hdate.Cheshvan, 30),
+		Start:            hdate.MustNew(5787, hdate.Cheshvan, 1),
+		End:              hdate.MustNew(5787, hdate.Cheshvan, 30),
 		ShabbatMevarchim: true,
 		YomKippurKatan:   true,
 		NoHolidays:       true,
@@ -126,7 +126,7 @@ func TestMevarchimAndYKKMemo(t *testing.T) {
 }
 
 func TestIsraelCandleMins(t *testing.T) {
-	friday := hdate.New(5787, hdate.Cheshvan, 19)
+	friday := hdate.MustNew(5787, hdate.Cheshvan, 19)
 	candles := func(loc zmanim.Location) string {
 		evs := calendar(t, &hebcal.Options{Start: friday, End: friday, CandleLighting: true, Location: &loc})
 		return evs[0].Render("en")
@@ -147,7 +147,7 @@ func TestIsraelCandleMins(t *testing.T) {
 
 func TestDescAndBasename(t *testing.T) {
 	evs := calendar(t, &hebcal.Options{
-		Start: hdate.New(5786, hdate.Nisan, 16), End: hdate.New(5786, hdate.Nisan, 22),
+		Start: hdate.MustNew(5786, hdate.Nisan, 16), End: hdate.MustNew(5786, hdate.Nisan, 22),
 		Omer: true, Sedrot: true, Molad: true,
 	})
 	var got []string
@@ -156,7 +156,7 @@ func TestDescAndBasename(t *testing.T) {
 	}
 	assert.Contains(t, got, "Omer 1 | Omer 1")
 	assert.Contains(t, got, "Pesach II | Pesach")
-	m := calendar(t, &hebcal.Options{Start: hdate.New(5787, hdate.Cheshvan, 27), End: hdate.New(5787, hdate.Cheshvan, 27), Molad: true, NoHolidays: true})
+	m := calendar(t, &hebcal.Options{Start: hdate.MustNew(5787, hdate.Cheshvan, 27), End: hdate.MustNew(5787, hdate.Cheshvan, 27), Molad: true, NoHolidays: true})
 	if assert.Len(t, m, 1) {
 		assert.Equal(t, "Molad Kislev 5787", m[0].Desc())
 	}
@@ -164,8 +164,8 @@ func TestDescAndBasename(t *testing.T) {
 
 func TestYomKippurKatanMemoSmartApostrophe(t *testing.T) {
 	evs, err := hebcal.HebrewCalendar(&hebcal.Options{
-		Start:          hdate.New(5786, hdate.Tevet, 1),
-		End:            hdate.New(5786, hdate.Shvat, 30),
+		Start:          hdate.MustNew(5786, hdate.Tevet, 1),
+		End:            hdate.MustNew(5786, hdate.Shvat, 30),
 		YomKippurKatan: true,
 		NoHolidays:     true,
 	})
