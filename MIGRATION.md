@@ -131,6 +131,26 @@ the new `hebcal.ErrAfterHebrewMaxYear` for a calendar that would end after
 `Yahrzeits` date outside the range. `hebcal.IsAssurBemelacha` returns an
 error for a time outside it.
 
+### Daily learning is set only with `DailyLearning`
+
+`hebcal.Options` no longer has `DafYomi`, `MishnaYomi`, `YerushalmiYomi`,
+`NachYomi` or `YerushalmiEdition`, nor the `hebcal.YerushalmiEdition` type with
+`Vilna` and `Schottenstein`. Name the schedules in `DailyLearning` instead:
+
+```go
+// before
+opts := &hebcal.Options{DafYomi: true, YerushalmiYomi: true,
+	YerushalmiEdition: hebcal.Schottenstein}
+// after
+opts := &hebcal.Options{DailyLearning: []string{"dafYomi", "yerushalmi-schottenstein"}}
+```
+
+Setting one of the old options together with the same name in
+`DailyLearning` used to emit each day's event twice; that can no longer
+happen. A non-zero `Mask` that has `event.DafYomi`, `event.MishnaYomi`,
+`event.NachYomi` or `event.YerushalmiYomi` still turns the schedule on (the
+Vilna edition for Yerushalmi), unless `DailyLearning` already names it.
+
 ### Smaller changes
 
 - `hdate.GetYahrzeit` and `hdate.GetBirthdayOrAnniversary` are
@@ -839,4 +859,8 @@ v0.80, from [the section above](#migrating-to-hebcal-go-v080):
 | `greg.IsLeapYear(y)` | `greg.DaysIn(time.February, y) == 29` |
 | `greg.DateToRD(t)` | `greg.ToRD(t.Date())` |
 | `hdate.HebrewStripNikkud(s)` | `locales.HebrewStripNikkud(s)` |
+| `Options{DafYomi: true}` | `Options{DailyLearning: []string{"dafYomi"}}` |
+| `Options{MishnaYomi: true}` | `Options{DailyLearning: []string{"mishnaYomi"}}` |
+| `Options{NachYomi: true}` | `Options{DailyLearning: []string{"nachYomi"}}` |
+| `Options{YerushalmiYomi: true}`, `YerushalmiEdition: hebcal.Vilna` / `Schottenstein` | `DailyLearning: []string{"yerushalmi-vilna"}` / `{"yerushalmi-schottenstein"}` |
 | any year, wrapping silently past ~9999 | Hebrew years 1-32767, Gregorian years -3761-29007; `ErrOutOfRange` outside |

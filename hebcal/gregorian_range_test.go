@@ -44,12 +44,11 @@ func TestNoSedrotOutsideGregorianRange(t *testing.T) {
 func TestOutsideGregorianRangeClearsOptions(t *testing.T) {
 	for _, y := range []int{3761, 13761} { // Gregorian 0 and 10001
 		opts := Options{CandleLighting: true, Sedrot: true, DailySedra: true,
-			DafYomi: true, MishnaYomi: true, YerushalmiYomi: true, NachYomi: true,
 			DailyLearning: []string{"psalms"}}
 		start := hdate.MustNew(y, hdate.Tishrei, 1).Abs()
 		disableOutsideGregorianRange(&opts, start)
-		if opts.CandleLighting || opts.Sedrot || opts.DailySedra || opts.DafYomi ||
-			opts.MishnaYomi || opts.YerushalmiYomi || opts.NachYomi || opts.DailyLearning != nil {
+		if opts.CandleLighting || opts.Sedrot || opts.DailySedra ||
+			opts.DailyLearning != nil {
 			t.Errorf("%d: options left on: %+v", y, opts)
 		}
 	}

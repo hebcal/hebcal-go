@@ -69,10 +69,9 @@ Set opts.IL=true to use the Israeli schedule.
 Additional non-default event types can be specified:
   - Parashat HaShavua - weekly Torah Reading on Saturdays (opts.Sedrot)
   - Counting of the Omer (opts.Omer)
-  - Babylonian Talmud Daf Yomi (opts.DafYomi)
-  - Jerusalem Talmud (Yerushalmi) Yomi (opts.YerushalmiYomi)
-  - Mishna Yomi (opts.MishnaYomi)
-  - Nach Yomi (opts.NachYomi)
+  - Daily learning schedules, such as Daf Yomi ("dafYomi"), Yerushalmi Yomi
+    ("yerushalmi-vilna"), Mishna Yomi ("mishnaYomi") and Nach Yomi
+    ("nachYomi") (opts.DailyLearning)
   - Shabbat Mevarchim HaChodesh on Saturday before Rosh Chodesh (opts.ShabbatMevarchim)
   - Molad announcement on Saturday before Rosh Chodesh (opts.Molad)
   - Yom Kippur Katan (opts.YomKippurKatan)
@@ -132,7 +131,6 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 	if err != nil {
 		return nil, err
 	}
-	yerushalmiCalendar := opts.yerushalmiCalendar
 	var (
 		il           = opts.IL
 		currentYear  = -1
@@ -231,32 +229,8 @@ func HebrewCalendar(options *Options) ([]event.CalEvent, error) {
 			// themselves with the dailylearning package (e.g. by importing
 			// github.com/hebcal/learning). When no provider is registered,
 			// these lookups return nil and the events are simply omitted.
-			if opts.DafYomi {
-				if ev := dailylearning.Lookup("dafYomi", hd, il); ev != nil {
-					events = append(events, ev)
-					numDailyLearning++
-				}
-			}
-			if opts.YerushalmiYomi {
-				if ev := dailylearning.Lookup(yerushalmiCalendar, hd, il); ev != nil {
-					events = append(events, ev)
-					numDailyLearning++
-				}
-			}
-			if opts.MishnaYomi {
-				if ev := dailylearning.Lookup("mishnaYomi", hd, il); ev != nil {
-					events = append(events, ev)
-					numDailyLearning++
-				}
-			}
-			if opts.NachYomi {
-				if ev := dailylearning.Lookup("nachYomi", hd, il); ev != nil {
-					events = append(events, ev)
-					numDailyLearning++
-				}
-			}
-			// Any additional daily learning schedules requested by name
-			// (e.g. "929", "rambam1"). Names are case-insensitive and
+			// The daily learning schedules requested by name (e.g.
+			// "dafYomi", "929", "rambam1"). Names are case-insensitive and
 			// resolved through the dailylearning registry.
 			for _, name := range opts.DailyLearning {
 				if ev := dailylearning.Lookup(name, hd, il); ev != nil {
@@ -333,8 +307,6 @@ type calConfig struct {
 	Options
 	// clock is the clock format events render their times in
 	clock clock
-	// yerushalmiCalendar is the registered name of the Yerushalmi Yomi edition
-	yerushalmiCalendar string
 	// yahrzeitDates[i] is the Hebrew date of Options.Yahrzeits[i].Date
 	yahrzeitDates []hdate.HDate
 }
@@ -391,13 +363,6 @@ func newCalConfig(options *Options) (cfg *calConfig, startAbs, endAbs greg.RD, e
 	opts.Mask = getMaskFromOptions(opts)
 	// after the mask, which can turn the options back on
 	disableOutsideGregorianRange(opts, startAbs)
-	if opts.YerushalmiYomi && opts.YerushalmiEdition == 0 {
-		opts.YerushalmiEdition = Vilna
-	}
-	cfg.yerushalmiCalendar = "yerushalmi-vilna"
-	if opts.YerushalmiEdition == Schottenstein {
-		cfg.yerushalmiCalendar = "yerushalmi-schottenstein"
-	}
 	cfg.clock = clockFor(opts)
 	return cfg, startAbs, endAbs, nil
 }
@@ -414,10 +379,6 @@ func disableOutsideGregorianRange(opts *Options, startAbs greg.RD) {
 	opts.CandleLighting = false
 	opts.Sedrot = false
 	opts.DailySedra = false
-	opts.DafYomi = false
-	opts.MishnaYomi = false
-	opts.YerushalmiYomi = false
-	opts.NachYomi = false
 	opts.DailyLearning = nil
 }
 
@@ -638,6 +599,19 @@ const maskLightCandles = event.LightCandles |
 	event.ChanukahCandles |
 	event.YomTovEnds
 
+// addDailyLearning adds a schedule name to opts.DailyLearning unless it is
+// already there (names are case-insensitive). It never writes to the backing
+// array of the caller's slice.
+func addDailyLearning(opts *Options, name string) {
+	for _, n := range opts.DailyLearning {
+		if strings.EqualFold(n, name) {
+			return
+		}
+	}
+	dl := opts.DailyLearning
+	opts.DailyLearning = append(dl[:len(dl):len(dl)], name)
+}
+
 func getMaskFromOptions(opts *Options) event.Flags {
 	if opts.Mask != 0 {
 		m := opts.Mask
@@ -657,7 +631,7 @@ func getMaskFromOptions(opts *Options) event.Flags {
 			opts.Sedrot = true
 		}
 		if m.Has(event.DafYomi) {
-			opts.DafYomi = true
+			addDailyLearning(opts, "dafYomi")
 		}
 		if m.Has(event.OmerCount) {
 			opts.Omer = true
@@ -666,10 +640,10 @@ func getMaskFromOptions(opts *Options) event.Flags {
 			opts.ShabbatMevarchim = true
 		}
 		if m.Has(event.MishnaYomi) {
-			opts.MishnaYomi = true
+			addDailyLearning(opts, "mishnaYomi")
 		}
 		if m.Has(event.NachYomi) {
-			opts.NachYomi = true
+			addDailyLearning(opts, "nachYomi")
 		}
 		if m.Has(event.YomKippurKatan) {
 			opts.YomKippurKatan = true
@@ -678,7 +652,7 @@ func getMaskFromOptions(opts *Options) event.Flags {
 			opts.BeHaB = true
 		}
 		if m.Has(event.YerushalmiYomi) {
-			opts.YerushalmiYomi = true
+			addDailyLearning(opts, "yerushalmi-vilna")
 		}
 		if m.Has(event.KiddushLevana) {
 			opts.KiddushLevanaMaharil = true
@@ -720,18 +694,6 @@ func getMaskFromOptions(opts *Options) event.Flags {
 	// non-default opts
 	if opts.Sedrot {
 		mask |= event.ParshaHashavua
-	}
-	if opts.DafYomi {
-		mask |= event.DafYomi
-	}
-	if opts.MishnaYomi {
-		mask |= event.MishnaYomi
-	}
-	if opts.YerushalmiYomi {
-		mask |= event.YerushalmiYomi
-	}
-	if opts.NachYomi {
-		mask |= event.NachYomi
 	}
 	if opts.Omer {
 		mask |= event.OmerCount

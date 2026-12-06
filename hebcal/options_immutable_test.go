@@ -29,7 +29,6 @@ func normalizingOptions() hebcal.Options {
 		NoModern:         true,
 		NoMinorFast:      true,
 		NoSpecialShabbat: true,
-		YerushalmiYomi:   true,
 		DailyLearning:    []string{"dafYomi"},
 		Yahrzeits:        []hebcal.UserYahrzeit{},
 		UserEvents:       []hebcal.UserEventSpec{{Month: hdate.Nisan, Day: 20, Desc: "Birthday"}},
