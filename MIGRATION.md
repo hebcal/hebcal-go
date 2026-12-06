@@ -1,3 +1,151 @@
+# Migrating to hebcal-go v0.80
+
+v0.80 brings `github.com/hebcal/greg` and `github.com/hebcal/hdate` into this
+module as `github.com/hebcal/hebcal-go/greg` and
+`github.com/hebcal/hebcal-go/hdate`, and makes R.D. day numbers a type of
+their own, `greg.RD` (an `int32`). The old modules stay published and
+unchanged; hebcal-go no longer uses them.
+
+Nothing about the calendar changed: every event has the same date,
+description, flags and rendering as in v0.51. Coming from a release before
+v0.50, read [the v0.50 guide](#migrating-to-hebcal-go-v050) below first.
+
+### Import paths
+
+```go
+// Before
+import (
+	"github.com/hebcal/greg"
+	"github.com/hebcal/hdate"
+)
+
+// After
+import (
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
+)
+```
+
+`event.CalEvent.Date()` now returns a `hebcal-go/hdate.HDate`, which is a
+different type from the old module's `hdate.HDate`. Code that mixes the two
+does not compile, so switch every import at once:
+
+```sh
+grep -rl --include='*.go' 'github.com/hebcal/\(greg\|hdate\)"' . | xargs sed -i '' \
+  -e 's#"github.com/hebcal/greg"#"github.com/hebcal/hebcal-go/greg"#' \
+  -e 's#"github.com/hebcal/hdate"#"github.com/hebcal/hebcal-go/hdate"#'
+go mod tidy
+```
+
+(On Linux, write `sed -i` without the `''`.)
+
+### R.D. numbers are `greg.RD`
+
+Every R.D. that was an `int64` is a `greg.RD`: `HDate.Abs()`, `hdate.Epoch`,
+`hdate.ToRD`, `hdate.FromRD`, `greg.ToRD`, `greg.FromRD`,
+`greg.ProlepticToRD`, `greg.ProlepticFromRD` and `sedra.LookupByRD`. Arithmetic
+works as before (`rd + 7`, `rd2 - rd1`); declare your own variables as
+`greg.RD` rather than converting at each use.
+
+```go
+// Before
+var start int64 = hd.Abs()
+end := start + int64(n)
+
+// After
+start := hd.Abs() // greg.RD
+end := start + greg.RD(n)
+```
+
+`hdate.DayOnOrBefore` is now a method of `greg.RD`, and `RD` also has a
+`Weekday` method:
+
+```go
+// Before
+sat := hdate.DayOnOrBefore(time.Saturday, rd+6)
+dow := time.Weekday(((rd % 7) + 7) % 7)
+
+// After
+sat := (rd + 6).OnOrBefore(time.Saturday)
+dow := rd.Weekday()
+```
+
+### The supported range, and errors instead of panics
+
+hdate supports Hebrew years `hdate.MinYear` (1) to `hdate.MaxYear` (13760,
+the year that contains Gregorian 12/31/9999). Its last day, 29 Elul 13760, is
+Gregorian 10/22/10000. greg's `ToRD` and `ProlepticToRD` accept the years
+`greg.MinYear` (-3761, in which Hebrew year 1 begins) to `greg.MaxYear`
+(9999). A date outside the range is an error matching `ErrOutOfRange`, never a
+value that wraps. `greg.FromRD` and `greg.ProlepticFromRD` are defined for
+every `RD`.
+
+So the functions that build a date from a caller's year return an error now,
+and the common ones have a `Must` twin that panics, for values known to be
+good:
+
+| Before | After | Must twin |
+|---|---|---|
+| `hdate.New(y, m, d) HDate` | `hdate.New(y, m, d) (HDate, error)` | `hdate.MustNew` |
+| `hdate.FromRD(rd) HDate` | `hdate.FromRD(rd) (HDate, error)` | `hdate.MustFromRD` |
+| `hdate.FromGregorian(y, m, d) HDate` | `(HDate, error)` | `hdate.MustFromGregorian` |
+| `hdate.FromProlepticGregorian(y, m, d) HDate` | `(HDate, error)` | none |
+| `hdate.FromTime(t) HDate` | `(HDate, error)` | none |
+| `hdate.ToRD(y, m, d) int64` | `hdate.ToRD(y, m, d) (greg.RD, error)` | `hdate.MustToRD` |
+| `greg.ToRD(y, m, d) int64` | `greg.ToRD(y, m, d) (greg.RD, error)` | `greg.MustToRD` |
+| `greg.ProlepticToRD(y, m, d) int64` | `(greg.RD, error)` | none |
+
+```go
+// Before
+hd := hdate.New(5787, hdate.Tishrei, 1)
+rd := greg.ToRD(2026, time.September, 12)
+
+// After, for a constant or a date you have just computed
+hd := hdate.MustNew(5787, hdate.Tishrei, 1)
+rd := greg.MustToRD(2026, time.September, 12)
+
+// After, for a caller's input
+hd, err := hdate.New(year, month, day)
+if errors.Is(err, hdate.ErrOutOfRange) { ... }    // year outside 1-13760
+if errors.Is(err, hdate.ErrInvalidDate) { ... }   // no such month or day
+```
+
+`hdate.ErrOutOfRange` and `hdate.ErrInvalidDate` are the same values as
+`greg.ErrOutOfRange` and `greg.ErrInvalidDate`, so either name matches an
+error from either package. `greg.ToRD`'s old panics, for year 0 and for the
+days 9/3/1752 to 9/13/1752 that never occurred, are `ErrInvalidDate` errors
+now. The messages for a bad month or day are unchanged; the one for a bad
+year now names the supported range.
+
+`HDate`'s `Next`, `Prev`, `Before`, `After`, `OnOrBefore`, `OnOrAfter` and
+`Nearest` panic only when the day they want is outside the range. `sedra.New`,
+`molad.New` and `hebcal.HolidaysForYear` panic for a year past
+`hdate.MaxYear`, as they already did below 1. `hebcal.HebrewCalendar` returns
+the new `hebcal.ErrAfterHebrewMaxYear` for a calendar that would end after
+29 Elul 13760 or ask for a Gregorian year after 9999, and an error for a
+`Yahrzeits` date outside the range. `hebcal.IsAssurBemelacha` returns an
+error for a time outside it.
+
+### Smaller changes
+
+- `hdate.GetYahrzeit` and `hdate.GetBirthdayOrAnniversary` are
+  `hdate.Yahrzeit` and `hdate.BirthdayOrAnniversary`. They also return an
+  error for a year past `hdate.MaxYear`.
+- greg exports less: `greg.IsLeapYear` is gone (use
+  `greg.DaysIn(time.February, year) == 29`), and so are `greg.DateToRD` (use
+  `greg.ToRD(t.Date())`) and `greg.GREG_ADJUSTMENT_BEGIN`/`_END`.
+- `HDate` is 8 bytes instead of 32. Its accessors keep their signatures
+  (`Year() int`, `Month() HMonth`, `Day() int`); the zero `HDate` is still
+  the "unset" value.
+
+### If you implement `event.CalEvent`
+
+`github.com/hebcal/learning` and any other implementation must return a
+`hebcal-go/hdate.HDate` from `Date()`, so it has to change its imports in
+step with this release; a build that mixes the two `hdate` packages fails to
+compile. Use a release of `github.com/hebcal/learning` made for hebcal-go
+v0.80 or later.
+
 # Migrating to hebcal-go v0.50
 
 v0.50 changes the public API of `github.com/hebcal/hebcal-go` in ways that
@@ -664,3 +812,23 @@ values (section 8), and the `Hour12`/`Hour24` options (section 6). Finish with
 | `hebcal.TimeOfDay(ev)`, `hebcal.TimeOfDayDawn` ... | `hebcal.DayPartOf(ev)`, `hebcal.DayPartDawn` ... |
 | `dailylearning.GetCalendars()` / `GetStartDate(n)` | `dailylearning.Calendars()` / `StartDate(n)` |
 | `dailylearning.AddCalendar(n, fn, start)` | `dailylearning.AddCalendarFrom(n, fn, start)` |
+
+v0.80, from [the section above](#migrating-to-hebcal-go-v080):
+
+| Before | After |
+|---|---|
+| `import "github.com/hebcal/hdate"` | `import "github.com/hebcal/hebcal-go/hdate"` |
+| `import "github.com/hebcal/greg"` | `import "github.com/hebcal/hebcal-go/greg"` |
+| `int64` R.D. (`hd.Abs()`, `hdate.Epoch`, `sedra.LookupByRD(rd)`, ...) | `greg.RD` |
+| `hdate.DayOnOrBefore(dow, rd)` | `rd.OnOrBefore(dow)` |
+| `hdate.New(y, m, d)` (one result) | `hd, err := hdate.New(y, m, d)` or `hdate.MustNew(y, m, d)` |
+| `hdate.FromRD(rd)` (one result) | `hd, err := hdate.FromRD(rd)` or `hdate.MustFromRD(rd)` |
+| `hdate.FromGregorian(y, m, d)` (one result) | `hd, err := hdate.FromGregorian(y, m, d)` or `hdate.MustFromGregorian(y, m, d)` |
+| `hdate.FromProlepticGregorian(...)`, `hdate.FromTime(t)` (one result) | `hd, err := ...` |
+| `hdate.ToRD(y, m, d)` (one result) | `rd, err := hdate.ToRD(y, m, d)` or `hdate.MustToRD(y, m, d)` |
+| `greg.ToRD(y, m, d)` (one result) | `rd, err := greg.ToRD(y, m, d)` or `greg.MustToRD(y, m, d)` |
+| `greg.ProlepticToRD(y, m, d)` (one result) | `rd, err := greg.ProlepticToRD(y, m, d)` |
+| `hdate.GetYahrzeit`, `hdate.GetBirthdayOrAnniversary` | `hdate.Yahrzeit`, `hdate.BirthdayOrAnniversary` |
+| `greg.IsLeapYear(y)` | `greg.DaysIn(time.February, y) == 29` |
+| `greg.DateToRD(t)` | `greg.ToRD(t.Date())` |
+| any year, wrapping silently past ~9999 | Hebrew years 1-13760, Gregorian years -3761-9999; `ErrOutOfRange` outside |

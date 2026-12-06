@@ -18,6 +18,16 @@ This Golang implementation was released in 2022 by Michael J. Radwin.
 Many users of this library will utilize the HebrewCalendar and HDate
 interfaces.
 
+## Upgrading to v0.80
+
+v0.80 moves `github.com/hebcal/greg` and `github.com/hebcal/hdate` into this
+module, as `github.com/hebcal/hebcal-go/greg` and `.../hdate`, and makes R.D.
+day numbers the type `greg.RD` (an `int32`). Hebrew years 1 to 13760 and
+Gregorian years -3761 to 9999 are supported; the functions that build a date
+from a year outside them return an error, with `Must` variants that panic.
+The calendar's output is unchanged. See the
+[v0.80 section of MIGRATION.md](MIGRATION.md#migrating-to-hebcal-go-v080).
+
 ## Upgrading to v0.50
 
 v0.50 changes the API in ways that break existing callers. The calendar's
@@ -50,7 +60,7 @@ Hebcal incorporates and uses several related packages:
     here; import that module to enable daily learning events.
   - event: an interface for calendar events.
   - greg: converts between Gregorian dates and R.D. (Rata Die)
-    day numbers.
+    day numbers, of type greg.RD.
   - hdate: converts between Hebrew and Gregorian dates.
     Also includes functions for calculating personal anniversaries
     (Yahrzeit, Birthday) according to the Hebrew calendar.

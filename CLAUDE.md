@@ -56,6 +56,15 @@ URL generation lives in `event/url.go` (holidays, parsha, Hebrew date) and `omer
 - `errors.go` — the option errors `HebrewCalendar` returns, as exported values (`ErrCandleLightingLocation`, `ErrHavdalahMinsAndDeg`, ...). Each also matches its kind, `ErrLocationRequired` or `ErrMutuallyExclusive`, with `errors.Is`. Their messages are part of the observable output; do not reword them.
 - `DayPartOf(ev)` (in `holidays.go`) returns the `DayPart` that orders the events of one day.
 
+### Dates: `greg/` and `hdate/`
+
+These were the separate modules `github.com/hebcal/greg` and `github.com/hebcal/hdate` (copied in at v1.1.0 and v1.4.0, which stay published, unchanged, for their old users). Date math and month names now change here.
+
+- `greg/` is the leaf package. It defines `type RD int32`, the Rata Die day number (R.D. 1 is Monday, 1/1/1 CE proleptic Gregorian), with `Weekday()` and `OnOrBefore(time.Weekday)`. It exports only `ToRD`/`MustToRD`, `FromRD`, `ProlepticToRD`, `ProlepticFromRD`, `DaysIn`, `MinYear`/`MaxYear` and the sentinels `ErrOutOfRange`/`ErrInvalidDate`; keep it that narrow. `ToRD` uses the Julian calendar before 9/14/1752.
+- `hdate/` imports `greg`: `HDate` (8 bytes: `abs greg.RD`, `year int16`, `month uint8`, `day uint8`), `HMonth`, `Epoch`, the anniversary functions `Yahrzeit` and `BirthdayOrAnniversary`, nikud. The elapsed-days cache stores the RD of each 1 Tishrei.
+- **The range.** Hebrew years `hdate.MinYear` (1) to `hdate.MaxYear` (13760, which holds Gregorian 12/31/9999 and ends 10/22/10000, R.D. 3,652,355); Gregorian years `greg.MinYear` (-3761) to `greg.MaxYear` (9999) in `greg.ToRD`/`ProlepticToRD`. Outside it, `hdate.New`, `FromRD`, `FromGregorian`, `FromProlepticGregorian`, `FromTime`, `hdate.ToRD` and `greg.ToRD`/`ProlepticToRD` return an error matching `ErrOutOfRange` (hdate's sentinels are greg's values); `greg.FromRD`/`ProlepticFromRD` are total. `MaxYear` is what makes the `int16` year safe. Compute a year's last day as `29 Elul` of it, not as the day before next year's 1 Tishrei, which does not exist for `MaxYear`.
+- **Keep `int64` where values exceed days.** The molad's chalakim (765433 a month) overflow `int32` after about Hebrew year 227: `molad` keeps them `int64` and converts only the day number to `greg.RD`. Do the same for anything that multiplies an R.D. by parts, seconds or another large factor. Elsewhere, type day-number variables as `greg.RD` rather than converting at each use.
+
 ### Supporting packages
 
 - `sedra/` — `sedra.New(year, il)` then `Lookup(hd)` / `LookupByRD(rd)` for weekly Torah reading; encodes the fixed parsha schedules for all year types.
@@ -65,7 +74,7 @@ URL generation lives in `event/url.go` (holidays, parsha, Hebrew date) and `omer
 
 ### External hebcal modules this depends on
 
-`github.com/hebcal/hdate` (Hebrew↔Gregorian dates, personal anniversaries), `.../greg` (Gregorian↔R.D. day numbers), `.../locales` (holiday-name translations/transliterations), `.../gematriya`, `.../noaa-go` (sunrise/sunset). Changes to date math or names often belong in those repos, not here.
+`github.com/hebcal/locales` (holiday-name translations/transliterations), `.../gematriya`, `.../noaa-go` (sunrise/sunset). Changes to holiday names often belong in those repos, not here. Date math is in this module's own `greg/` and `hdate/`; this module no longer depends on `github.com/hebcal/greg` or `github.com/hebcal/hdate`.
 
 ## Reference originating issues in commits and release notes
 
@@ -92,7 +101,9 @@ The rule this module follows, after an audit of every `panic`:
   exported values (`zmanim.ErrLatitude`, `omer.ErrOmerDay`,
   `hebcal.ErrInvalidMonth`, ...), tested with `errors.Is`.
 - **Offer a `Must...` twin** where the value is often known to be good
-  (`zmanim.MustNew`, `zmanim.MustNewLocation`, `omer.MustNewOmerEvent`). It
+  (`zmanim.MustNew`, `zmanim.MustNewLocation`, `omer.MustNewOmerEvent`,
+  `hdate.MustNew`, `hdate.MustFromRD`, `hdate.MustFromGregorian`,
+  `hdate.MustToRD`, `greg.MustToRD`). It
   panics, by name and on purpose, and is for tests and for values the code has
   just computed or checked.
 - **Make the function total** when there is a right answer after all: a
@@ -103,11 +114,15 @@ The rule this module follows, after an audit of every `panic`:
   a zero `sedra.Sedra`, registering a nil `dailylearning.CalendarFunc` (found
   at start-up, like `database/sql.Register`).
 
-One panic is inherited rather than chosen: `github.com/hebcal/hdate` panics on
-a Hebrew year below 1 and on an R.D. day before the Hebrew epoch, so
-`sedra.New`, `molad.New` and `HolidaysForYear` do too for such a year.
-`HebrewCalendar` checks its range first and returns `ErrInvalidHebrewYear` or
-`ErrBeforeHebrewEpoch`. Changing the rest belongs in `hdate`.
+Dates follow the same rule. The `hdate` and `greg` functions that build a
+date from a caller's year return `ErrOutOfRange` outside the supported range
+(see "Dates" above), and the `Must` twins panic. A few functions that take a
+year and return no error panic for a year outside `[hdate.MinYear,
+hdate.MaxYear]`, by way of `hdate.MustNew`: `sedra.New`, `molad.New` and
+`HolidaysForYear`, and `HDate`'s `Next`, `Prev`, `Before`, `After` and the like
+at the two ends of the range. `HebrewCalendar` checks its range first and
+returns `ErrInvalidHebrewYear`, `ErrBeforeHebrewEpoch` or
+`ErrAfterHebrewMaxYear`.
 
 ## Breaking changes go in MIGRATION.md
 
@@ -122,6 +137,6 @@ Everything else should match `@hebcal/core`; these differences are on purpose:
 
 - **Rosh Hashana's year is gematriya in Hebrew** ("רֹאשׁ הַשָּׁנָה תשפ״ז"), a
   number in every other locale. `@hebcal/core` writes a number in Hebrew too.
-- **Tammuz is spelled with two m's** in event descriptions (from `hdate`),
+- **Tammuz is spelled with two m's** in event descriptions (from `hdate`'s month names),
   where `@hebcal/core` and hebcal.com write "Tamuz". Translations and URLs
   already handle both spellings.
