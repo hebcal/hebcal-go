@@ -139,6 +139,8 @@ error for a time outside it.
 - greg exports less: `greg.IsLeapYear` is gone (use
   `greg.DaysIn(time.February, year) == 29`), and so are `greg.DateToRD` (use
   `greg.ToRD(t.Date())`) and `greg.GREG_ADJUSTMENT_BEGIN`/`_END`.
+- `hdate.HebrewStripNikkud` is gone. Use `locales.HebrewStripNikkud` from
+  `github.com/hebcal/locales`, which gives the same result for every string.
 - `HDate` is 8 bytes instead of 32. Its accessors keep their signatures
   (`Year() int`, `Month() HMonth`, `Day() int`); the zero `HDate` is still
   the "unset" value.
@@ -836,4 +838,5 @@ v0.80, from [the section above](#migrating-to-hebcal-go-v080):
 | `hdate.GetYahrzeit`, `hdate.GetBirthdayOrAnniversary` | `hdate.Yahrzeit`, `hdate.BirthdayOrAnniversary` |
 | `greg.IsLeapYear(y)` | `greg.DaysIn(time.February, y) == 29` |
 | `greg.DateToRD(t)` | `greg.ToRD(t.Date())` |
+| `hdate.HebrewStripNikkud(s)` | `locales.HebrewStripNikkud(s)` |
 | any year, wrapping silently past ~9999 | Hebrew years 1-32767, Gregorian years -3761-29007; `ErrOutOfRange` outside |

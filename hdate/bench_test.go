@@ -139,15 +139,3 @@ func BenchmarkBirthdayOrAnniversary(b *testing.B) {
 		sinkHD, _ = hdate.BirthdayOrAnniversary(5766+i%50, hd)
 	}
 }
-
-func BenchmarkHebrewStripNikkud(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		sinkStr = hdate.HebrewStripNikkud("בְּרֵאשִׁית")
-	}
-}
-
-func BenchmarkHebrewStripNikkudClean(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		sinkStr = hdate.HebrewStripNikkud("בראשית")
-	}
-}
