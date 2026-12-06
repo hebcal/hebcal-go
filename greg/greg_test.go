@@ -1,6 +1,7 @@
 package greg_test
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -11,53 +12,53 @@ import (
 
 func TestGreg2RD(t *testing.T) {
 	assert := assert.New(t)
-	rataDie := greg.ToRD(1995, time.December, 17)
-	assert.Equal(int64(728644), rataDie)
-	rataDie = greg.ToRD(1888, time.December, 31)
-	assert.Equal(int64(689578), rataDie)
-	rataDie = greg.ToRD(2005, time.April, 2)
-	assert.Equal(int64(732038), rataDie)
+	rataDie := greg.MustToRD(1995, time.December, 17)
+	assert.Equal(greg.RD(728644), rataDie)
+	rataDie = greg.MustToRD(1888, time.December, 31)
+	assert.Equal(greg.RD(689578), rataDie)
+	rataDie = greg.MustToRD(2005, time.April, 2)
+	assert.Equal(greg.RD(732038), rataDie)
 }
 
 func TestGreg2RDEarlyCE(t *testing.T) {
 	assert := assert.New(t)
-	rataDie := greg.ToRD(88, time.December, 30)
-	assert.Equal(int64(32139), rataDie)
-	rataDie = greg.ToRD(1, time.January, 1)
-	assert.Equal(int64(-1), rataDie)
+	rataDie := greg.MustToRD(88, time.December, 30)
+	assert.Equal(greg.RD(32139), rataDie)
+	rataDie = greg.MustToRD(1, time.January, 1)
+	assert.Equal(greg.RD(-1), rataDie)
 }
 
 func TestGreg2RDNegative(t *testing.T) {
 	assert := assert.New(t)
-	assert.Equal(int64(0), greg.ToRD(1, time.January, 2))
-	assert.Equal(int64(-1), greg.ToRD(1, time.January, 1))
-	assert.Equal(int64(-2), greg.ToRD(-1, time.December, 31))
-	assert.Equal(int64(-3), greg.ToRD(-1, time.December, 30))
-	assert.Equal(int64(-4), greg.ToRD(-1, time.December, 29))
-	assert.Equal(int64(-50), greg.ToRD(-1, time.November, 13))
-	assert.Equal(int64(-63), greg.ToRD(-1, time.October, 31))
-	assert.Equal(int64(-93), greg.ToRD(-1, time.October, 1))
-	assert.Equal(int64(-307), greg.ToRD(-1, time.March, 1))
-	assert.Equal(int64(-308), greg.ToRD(-1, time.February, 29))
-	assert.Equal(int64(-309), greg.ToRD(-1, time.February, 28))
-	assert.Equal(int64(-310), greg.ToRD(-1, time.February, 27))
-	assert.Equal(int64(-336), greg.ToRD(-1, time.February, 1))
-	assert.Equal(int64(-337), greg.ToRD(-1, time.January, 31))
-	assert.Equal(int64(-352), greg.ToRD(-1, time.January, 16))
-	assert.Equal(int64(-367), greg.ToRD(-1, time.January, 1))
-	assert.Equal(int64(-368), greg.ToRD(-2, time.December, 31))
+	assert.Equal(greg.RD(0), greg.MustToRD(1, time.January, 2))
+	assert.Equal(greg.RD(-1), greg.MustToRD(1, time.January, 1))
+	assert.Equal(greg.RD(-2), greg.MustToRD(-1, time.December, 31))
+	assert.Equal(greg.RD(-3), greg.MustToRD(-1, time.December, 30))
+	assert.Equal(greg.RD(-4), greg.MustToRD(-1, time.December, 29))
+	assert.Equal(greg.RD(-50), greg.MustToRD(-1, time.November, 13))
+	assert.Equal(greg.RD(-63), greg.MustToRD(-1, time.October, 31))
+	assert.Equal(greg.RD(-93), greg.MustToRD(-1, time.October, 1))
+	assert.Equal(greg.RD(-307), greg.MustToRD(-1, time.March, 1))
+	assert.Equal(greg.RD(-308), greg.MustToRD(-1, time.February, 29))
+	assert.Equal(greg.RD(-309), greg.MustToRD(-1, time.February, 28))
+	assert.Equal(greg.RD(-310), greg.MustToRD(-1, time.February, 27))
+	assert.Equal(greg.RD(-336), greg.MustToRD(-1, time.February, 1))
+	assert.Equal(greg.RD(-337), greg.MustToRD(-1, time.January, 31))
+	assert.Equal(greg.RD(-352), greg.MustToRD(-1, time.January, 16))
+	assert.Equal(greg.RD(-367), greg.MustToRD(-1, time.January, 1))
+	assert.Equal(greg.RD(-368), greg.MustToRD(-2, time.December, 31))
 }
 
 func TestGreg2RDNegative2(t *testing.T) {
 	assert := assert.New(t)
-	assert.Equal(int64(-398), greg.ToRD(-2, time.December, 1))
-	assert.Equal(int64(-732), greg.ToRD(-2, time.January, 1))
-	assert.Equal(int64(-1097), greg.ToRD(-3, time.January, 1))
-	assert.Equal(int64(-1462), greg.ToRD(-4, time.January, 1))
-	assert.Equal(int64(-36173), greg.ToRD(-100, time.December, 20))
-	assert.Equal(int64(-365086), greg.ToRD(-1000, time.June, 15))
-	assert.Equal(int64(-36538), greg.ToRD(-101, time.December, 20))
-	assert.Equal(int64(-36892), greg.ToRD(-101, time.January, 1))
+	assert.Equal(greg.RD(-398), greg.MustToRD(-2, time.December, 1))
+	assert.Equal(greg.RD(-732), greg.MustToRD(-2, time.January, 1))
+	assert.Equal(greg.RD(-1097), greg.MustToRD(-3, time.January, 1))
+	assert.Equal(greg.RD(-1462), greg.MustToRD(-4, time.January, 1))
+	assert.Equal(greg.RD(-36173), greg.MustToRD(-100, time.December, 20))
+	assert.Equal(greg.RD(-365086), greg.MustToRD(-1000, time.June, 15))
+	assert.Equal(greg.RD(-36538), greg.MustToRD(-101, time.December, 20))
+	assert.Equal(greg.RD(-36892), greg.MustToRD(-101, time.January, 1))
 }
 
 func TestRD2Greg(t *testing.T) {
@@ -112,9 +113,9 @@ func TestRD2GregAtTransition(t *testing.T) {
 
 func TestGreg2RDAtTransition(t *testing.T) {
 	assert := assert.New(t)
-	assert.Equal(int64(639796), greg.ToRD(1752, time.September, 2))
-	assert.Equal(int64(639797), greg.ToRD(1752, time.September, 14))
-	assert.Equal(int64(639798), greg.ToRD(1752, time.September, 15))
+	assert.Equal(greg.RD(639796), greg.MustToRD(1752, time.September, 2))
+	assert.Equal(greg.RD(639797), greg.MustToRD(1752, time.September, 14))
+	assert.Equal(greg.RD(639798), greg.MustToRD(1752, time.September, 15))
 }
 
 func TestRD2Greg1ce(t *testing.T) {
@@ -197,7 +198,7 @@ func TestRD2GregNegative(t *testing.T) {
 // Converting a date to an R.D. day number turns date arithmetic into plain
 // integer arithmetic.
 func Example() {
-	rataDie := greg.ToRD(2020, time.May, 8)
+	rataDie := greg.MustToRD(2020, time.May, 8)
 	fmt.Println("R.D.:", rataDie)
 
 	year, month, day := greg.FromRD(rataDie)
@@ -208,7 +209,7 @@ func Example() {
 	year, month, day = greg.FromRD(rataDie + 100)
 	fmt.Printf("100 days later: %d-%v-%d\n", year, month, day)
 
-	elapsed := greg.ToRD(2020, time.December, 25) - rataDie
+	elapsed := greg.MustToRD(2020, time.December, 25) - rataDie
 	fmt.Println("days until Christmas:", elapsed)
 
 	// Output:
@@ -224,35 +225,23 @@ func ExampleDaysIn() {
 	// Output: 29
 }
 
-func ExampleIsLeapYear() {
-	fmt.Println(greg.IsLeapYear(2024))
-	fmt.Println(greg.IsLeapYear(2023))
-	fmt.Println(greg.IsLeapYear(1900)) // century, not divisible by 400
+// February has 29 days in a leap year. Dates before the Gregorian reform
+// follow the Julian rule, in which every fourth year is a leap year with no
+// exception for century years.
+func ExampleDaysIn_leapYears() {
+	fmt.Println(greg.DaysIn(time.February, 2024))
+	fmt.Println(greg.DaysIn(time.February, 2023))
+	fmt.Println(greg.DaysIn(time.February, 1900)) // Gregorian: century, not divisible by 400
+	fmt.Println(greg.DaysIn(time.February, 1700)) // Julian rule: a leap year
 	// Output:
-	// true
-	// false
-	// false
-}
-
-// Dates before the Gregorian reform follow the Julian rule, in which every
-// fourth year is a leap year with no exception for century years.
-func ExampleIsLeapYear_julianCalendar() {
-	fmt.Println(greg.IsLeapYear(1700)) // Julian rule: a leap year
-	fmt.Println(greg.IsLeapYear(1900)) // Gregorian rule: not a leap year
-	// Output:
-	// true
-	// false
-}
-
-func ExampleDateToRD() {
-	t := time.Date(2014, time.February, 19, 0, 0, 0, 0, time.UTC)
-	rataDie := greg.DateToRD(t)
-	fmt.Println(rataDie)
-	// Output: 735283
+	// 29
+	// 28
+	// 28
+	// 29
 }
 
 func ExampleToRD() {
-	rataDie := greg.ToRD(1995, time.December, 17)
+	rataDie := greg.MustToRD(1995, time.December, 17)
 	fmt.Println(rataDie)
 	// Output: 728644
 }
@@ -267,7 +256,7 @@ func ExampleFromRD() {
 // September 13, 1752 were skipped: September 2 was followed directly by
 // September 14. Consecutive R.D. numbers step straight across the gap.
 func ExampleFromRD_gregorianReform() {
-	for rataDie := int64(639796); rataDie <= 639797; rataDie++ {
+	for rataDie := greg.RD(639796); rataDie <= 639797; rataDie++ {
 		year, month, day := greg.FromRD(rataDie)
 		fmt.Printf("R.D. %d: %d-%v-%d\n", rataDie, year, month, day)
 	}
@@ -277,23 +266,23 @@ func ExampleFromRD_gregorianReform() {
 }
 
 // Because the days from September 3 to September 13, 1752 never occurred,
-// ToRD panics if given one of them. Use ProlepticToRD if you need a calendar
-// with no gap.
+// ToRD returns an error if given one of them. Use ProlepticToRD if you need
+// a calendar with no gap.
 func ExampleToRD_gregorianReform() {
-	defer func() {
-		fmt.Println("recovered:", recover())
-	}()
-	greg.ToRD(1752, time.September, 10)
+	_, err := greg.ToRD(1752, time.September, 10)
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, greg.ErrInvalidDate))
 	// Output:
-	// recovered: Error: Date is between GREG_ADJUSTMENT_BEGIN and GREG_ADJUSTMENT_END
+	// date is between 9/2/1752 and 9/14/1752, which never occurred
+	// true
 }
 
 // ToRD uses historical year numbering, in which year 1 CE is preceded directly
 // by 1 BCE. Pass BCE years as negative numbers; there is no year 0, and ToRD
-// panics if given one.
+// returns an error if given one.
 func ExampleToRD_beforeCommonEra() {
-	fmt.Println(greg.ToRD(1, time.January, 1))  // 1 CE
-	fmt.Println(greg.ToRD(-1, time.January, 1)) // 1 BCE
+	fmt.Println(greg.MustToRD(1, time.January, 1))  // 1 CE
+	fmt.Println(greg.MustToRD(-1, time.January, 1)) // 1 BCE
 	// Output:
 	// -1
 	// -367

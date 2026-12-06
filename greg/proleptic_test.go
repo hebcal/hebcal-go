@@ -11,50 +11,50 @@ import (
 
 func TestProlepticGreg2RD(t *testing.T) {
 	assert := assert.New(t)
-	rataDie := greg.ProlepticToRD(1995, time.December, 17)
-	assert.Equal(int64(728644), rataDie)
-	rataDie = greg.ProlepticToRD(1888, time.December, 31)
-	assert.Equal(int64(689578), rataDie)
-	rataDie = greg.ProlepticToRD(2005, time.April, 2)
-	assert.Equal(int64(732038), rataDie)
+	rataDie := mustProlepticToRD(1995, time.December, 17)
+	assert.Equal(greg.RD(728644), rataDie)
+	rataDie = mustProlepticToRD(1888, time.December, 31)
+	assert.Equal(greg.RD(689578), rataDie)
+	rataDie = mustProlepticToRD(2005, time.April, 2)
+	assert.Equal(greg.RD(732038), rataDie)
 }
 
 func TestProlepticGreg2RDEarlyCE(t *testing.T) {
 	assert := assert.New(t)
-	rataDie := greg.ProlepticToRD(88, time.December, 30)
-	assert.Equal(int64(32141), rataDie)
-	rataDie = greg.ProlepticToRD(1, time.January, 1)
-	assert.Equal(int64(1), rataDie)
+	rataDie := mustProlepticToRD(88, time.December, 30)
+	assert.Equal(greg.RD(32141), rataDie)
+	rataDie = mustProlepticToRD(1, time.January, 1)
+	assert.Equal(greg.RD(1), rataDie)
 }
 
 func TestProlepticGreg2RDNegative(t *testing.T) {
 	assert := assert.New(t)
-	assert.Equal(int64(0), greg.ProlepticToRD(0, time.December, 31))
-	assert.Equal(int64(-1), greg.ProlepticToRD(0, time.December, 30))
-	assert.Equal(int64(-2), greg.ProlepticToRD(0, time.December, 29))
-	assert.Equal(int64(-48), greg.ProlepticToRD(0, time.November, 13))
-	assert.Equal(int64(-61), greg.ProlepticToRD(0, time.October, 31))
-	assert.Equal(int64(-91), greg.ProlepticToRD(0, time.October, 1))
-	assert.Equal(int64(-305), greg.ProlepticToRD(0, time.March, 1))
-	assert.Equal(int64(-306), greg.ProlepticToRD(0, time.February, 29))
-	assert.Equal(int64(-307), greg.ProlepticToRD(0, time.February, 28))
-	assert.Equal(int64(-308), greg.ProlepticToRD(0, time.February, 27))
-	assert.Equal(int64(-334), greg.ProlepticToRD(0, time.February, 1))
-	assert.Equal(int64(-335), greg.ProlepticToRD(0, time.January, 31))
-	assert.Equal(int64(-350), greg.ProlepticToRD(0, time.January, 16))
-	assert.Equal(int64(-365), greg.ProlepticToRD(0, time.January, 1))
-	assert.Equal(int64(-366), greg.ProlepticToRD(-1, time.December, 31))
+	assert.Equal(greg.RD(0), mustProlepticToRD(0, time.December, 31))
+	assert.Equal(greg.RD(-1), mustProlepticToRD(0, time.December, 30))
+	assert.Equal(greg.RD(-2), mustProlepticToRD(0, time.December, 29))
+	assert.Equal(greg.RD(-48), mustProlepticToRD(0, time.November, 13))
+	assert.Equal(greg.RD(-61), mustProlepticToRD(0, time.October, 31))
+	assert.Equal(greg.RD(-91), mustProlepticToRD(0, time.October, 1))
+	assert.Equal(greg.RD(-305), mustProlepticToRD(0, time.March, 1))
+	assert.Equal(greg.RD(-306), mustProlepticToRD(0, time.February, 29))
+	assert.Equal(greg.RD(-307), mustProlepticToRD(0, time.February, 28))
+	assert.Equal(greg.RD(-308), mustProlepticToRD(0, time.February, 27))
+	assert.Equal(greg.RD(-334), mustProlepticToRD(0, time.February, 1))
+	assert.Equal(greg.RD(-335), mustProlepticToRD(0, time.January, 31))
+	assert.Equal(greg.RD(-350), mustProlepticToRD(0, time.January, 16))
+	assert.Equal(greg.RD(-365), mustProlepticToRD(0, time.January, 1))
+	assert.Equal(greg.RD(-366), mustProlepticToRD(-1, time.December, 31))
 }
 
 func TestProlepticGreg2RDNegative2(t *testing.T) {
 	assert := assert.New(t)
-	assert.Equal(int64(-396), greg.ProlepticToRD(-1, time.December, 1))
-	assert.Equal(int64(-730), greg.ProlepticToRD(-1, time.January, 1))
-	assert.Equal(int64(-1095), greg.ProlepticToRD(-2, time.January, 1))
-	assert.Equal(int64(-1460), greg.ProlepticToRD(-3, time.January, 1))
-	assert.Equal(int64(-36171), greg.ProlepticToRD(-99, time.December, 20))
-	assert.Equal(int64(-365077), greg.ProlepticToRD(-999, time.June, 15))
-	assert.Equal(int64(-36536), greg.ProlepticToRD(-100, time.December, 20))
+	assert.Equal(greg.RD(-396), mustProlepticToRD(-1, time.December, 1))
+	assert.Equal(greg.RD(-730), mustProlepticToRD(-1, time.January, 1))
+	assert.Equal(greg.RD(-1095), mustProlepticToRD(-2, time.January, 1))
+	assert.Equal(greg.RD(-1460), mustProlepticToRD(-3, time.January, 1))
+	assert.Equal(greg.RD(-36171), mustProlepticToRD(-99, time.December, 20))
+	assert.Equal(greg.RD(-365077), mustProlepticToRD(-999, time.June, 15))
+	assert.Equal(greg.RD(-36536), mustProlepticToRD(-100, time.December, 20))
 }
 
 func TestProlepticRD2Greg(t *testing.T) {
@@ -159,7 +159,10 @@ func TestProlepticRD2GregNegative(t *testing.T) {
 }
 
 func ExampleProlepticToRD() {
-	rataDie := greg.ProlepticToRD(1995, time.December, 17)
+	rataDie, err := greg.ProlepticToRD(1995, time.December, 17)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(rataDie)
 	// Output: 728644
 }
@@ -179,12 +182,14 @@ func ExampleProlepticFromRD() {
 // The two therefore agree from September 14, 1752 onwards, and diverge before it.
 func Example_prolepticCalendar() {
 	// After the reform, the calendars agree.
-	fmt.Println("2024 Gregorian/Julian:", greg.ToRD(2024, time.March, 1))
-	fmt.Println("2024 proleptic:       ", greg.ProlepticToRD(2024, time.March, 1))
+	fmt.Println("2024 Gregorian/Julian:", greg.MustToRD(2024, time.March, 1))
+	rd, _ := greg.ProlepticToRD(2024, time.March, 1)
+	fmt.Println("2024 proleptic:       ", rd)
 
 	// Before it, they name the same day differently: 11 days apart by 1700.
-	fmt.Println("1700 Gregorian/Julian:", greg.ToRD(1700, time.March, 1))
-	fmt.Println("1700 proleptic:       ", greg.ProlepticToRD(1700, time.March, 1))
+	fmt.Println("1700 Gregorian/Julian:", greg.MustToRD(1700, time.March, 1))
+	rd, _ = greg.ProlepticToRD(1700, time.March, 1)
+	fmt.Println("1700 proleptic:       ", rd)
 
 	// The same R.D., labelled by each calendar.
 	year, month, day := greg.FromRD(639796)
@@ -203,13 +208,23 @@ func Example_prolepticCalendar() {
 
 // The proleptic functions use astronomical year numbering, in which year 0 is
 // valid and denotes 1 BCE. This differs from ToRD, which uses historical
-// numbering with no year 0 and panics if given one.
+// numbering with no year 0 and returns an error if given one.
 func ExampleProlepticToRD_yearZero() {
-	fmt.Println(greg.ProlepticToRD(1, time.January, 1))  // 1 CE
-	fmt.Println(greg.ProlepticToRD(0, time.January, 1))  // 1 BCE
-	fmt.Println(greg.ProlepticToRD(-1, time.January, 1)) // 2 BCE
+	for _, year := range []int{1, 0, -1} { // 1 CE, 1 BCE, 2 BCE
+		rd, _ := greg.ProlepticToRD(year, time.January, 1)
+		fmt.Println(rd)
+	}
 	// Output:
 	// 1
 	// -365
 	// -730
+}
+
+// mustProlepticToRD is ProlepticToRD for the constant dates of these tests.
+func mustProlepticToRD(year int, month time.Month, day int) greg.RD {
+	rd, err := greg.ProlepticToRD(year, month, day)
+	if err != nil {
+		panic(err)
+	}
+	return rd
 }

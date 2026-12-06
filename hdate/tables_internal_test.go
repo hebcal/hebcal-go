@@ -1,6 +1,7 @@
 package hdate
 
 import (
+	"github.com/hebcal/hebcal-go/greg"
 	"testing"
 	"time"
 
@@ -26,25 +27,25 @@ func refDaysInMonth(month HMonth, year int) int {
 	return 30
 }
 
-func refToRD(year int, month HMonth, day int) int64 {
-	tempabs := int64(day)
+func refToRD(year int, month HMonth, day int) greg.RD {
+	tempabs := greg.RD(day)
 	if month < Tishrei {
 		monthsInYear := HMonth(MonthsInYear(year))
 		for m := Tishrei; m <= monthsInYear; m++ {
-			tempabs += int64(refDaysInMonth(m, year))
+			tempabs += greg.RD(refDaysInMonth(m, year))
 		}
 		for m := Nisan; m < month; m++ {
-			tempabs += int64(refDaysInMonth(m, year))
+			tempabs += greg.RD(refDaysInMonth(m, year))
 		}
 	} else {
 		for m := Tishrei; m < month; m++ {
-			tempabs += int64(refDaysInMonth(m, year))
+			tempabs += greg.RD(refDaysInMonth(m, year))
 		}
 	}
-	return Epoch + elapsedDays(year) + tempabs - 1
+	return newYear(year) + tempabs - 1
 }
 
-func refFromRD(rataDie int64) (int, HMonth, int) {
+func refFromRD(rataDie greg.RD) (int, HMonth, int) {
 	approx := float64(rataDie-Epoch) / avgHebrewYearDays
 	year := int(approx)
 	for newYear(year) <= rataDie {
@@ -66,7 +67,7 @@ func refFromRD(rataDie int64) (int, HMonth, int) {
 
 const (
 	diffMinYear = 1
-	diffMaxYear = 8000
+	diffMaxYear = MaxYear
 )
 
 func TestDaysInMonthMatchesReference(t *testing.T) {
@@ -85,8 +86,17 @@ func TestToRDMatchesReference(t *testing.T) {
 	for year := diffMinYear; year <= diffMaxYear; year++ {
 		for month := HMonth(0); month <= Adar2+1; month++ {
 			for day := 1; day <= 30; day++ {
-				if got, want := ToRD(year, month, day), refToRD(year, month, day); got != want {
-					t.Fatalf("ToRD(%d, %d, %d) = %d, reference says %d", year, month, day, got, want)
+				want := refToRD(year, month, day)
+				got, err := ToRD(year, month, day)
+				if want > maxRD {
+					// day 30 of the last month of MaxYear: past the range
+					if err == nil {
+						t.Fatalf("ToRD(%d, %d, %d) = %d, want an error past maxRD", year, month, day, got)
+					}
+					continue
+				}
+				if err != nil || got != want {
+					t.Fatalf("ToRD(%d, %d, %d) = %d, %v; reference says %d", year, month, day, got, err, want)
 				}
 			}
 		}
@@ -104,7 +114,7 @@ func TestFromRDMatchesReference(t *testing.T) {
 	first := newYear(diffMinYear + 1)
 	last := newYear(diffMaxYear) - 1
 	for rataDie := first; rataDie <= last; rataDie++ {
-		hd := FromRD(rataDie)
+		hd := MustFromRD(rataDie)
 		year, month, day := refFromRD(rataDie)
 		if hd.Year() != year || hd.Month() != month || hd.Day() != day {
 			t.Fatalf("FromRD(%d) = %d %d %d, reference says %d %d %d",
@@ -122,15 +132,15 @@ func TestRoundTripExhaustive(t *testing.T) {
 	first := newYear(diffMinYear)
 	last := newYear(diffMaxYear) - 1
 	for rataDie := first; rataDie <= last; rataDie++ {
-		hd := FromRD(rataDie)
+		hd := MustFromRD(rataDie)
 		if got := hd.Abs(); got != rataDie {
 			t.Fatalf("FromRD(%d).Abs() = %d", rataDie, got)
 		}
-		if got := ToRD(hd.Year(), hd.Month(), hd.Day()); got != rataDie {
+		if got := MustToRD(hd.Year(), hd.Month(), hd.Day()); got != rataDie {
 			t.Fatalf("ToRD(%s) = %d, want %d", hd, got, rataDie)
 		}
 		// New must agree with FromRD, including the abs it caches.
-		if got := New(hd.Year(), hd.Month(), hd.Day()); got != hd {
+		if got := MustNew(hd.Year(), hd.Month(), hd.Day()); got != hd {
 			t.Fatalf("New(%s) = %+v, want %+v", hd, got, hd)
 		}
 		if day := hd.Day(); day < 1 || day > hd.DaysInMonth() {
@@ -173,17 +183,17 @@ func TestYearTypeRoundTrip(t *testing.T) {
 	}
 }
 
-// TestDayOnOrBeforeNegativeRD guards the floored modulus. R.D. numbers are
-// negative for Hebrew years before ~3762, and a truncated remainder there
-// returned a day *after* rataDie, which is the opposite of what the function
-// promises.
-func TestDayOnOrBeforeNegativeRD(t *testing.T) {
-	for rataDie := int64(-1373000); rataDie < -1372900; rataDie++ {
+// TestOnOrBeforeNegativeRD guards the floored modulus in greg.RD.OnOrBefore.
+// R.D. numbers are negative for Hebrew years before ~3762, and a truncated
+// remainder there returned a day *after* rataDie, which is the opposite of
+// what the function promises.
+func TestOnOrBeforeNegativeRD(t *testing.T) {
+	for rataDie := greg.RD(-1373000); rataDie < -1372900; rataDie++ {
 		for wday := time.Sunday; wday <= time.Saturday; wday++ {
-			got := DayOnOrBefore(wday, rataDie)
+			got := rataDie.OnOrBefore(wday)
 			assert.LessOrEqual(t, got, rataDie, "must not return a day after rataDie")
 			assert.Greater(t, got, rataDie-7, "must be within the preceding week")
-			assert.Equal(t, wday, FromRD(got).Weekday(), "must land on the requested weekday")
+			assert.Equal(t, wday, MustFromRD(got).Weekday(), "must land on the requested weekday")
 		}
 	}
 }

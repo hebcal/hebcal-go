@@ -1,6 +1,7 @@
 package hdate_test
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,22 +10,37 @@ import (
 
 /****** HDate *****/
 func ExampleFromGregorian() {
-	hd := hdate.FromGregorian(2008, time.November, 13)
+	hd := hdate.MustFromGregorian(2008, time.November, 13)
 	fmt.Println(hd)
 	// Output: 15 Cheshvan 5769
 }
 
 func ExampleFromTime() {
 	t := time.Date(2008, time.November, 13, 0, 0, 0, 0, time.UTC)
-	hd := hdate.FromTime(t)
+	hd, _ := hdate.FromTime(t)
 	fmt.Println(hd)
 	// Output: 15 Cheshvan 5769
 }
 
 func ExampleFromRD() {
-	hd := hdate.FromRD(733359)
+	hd, err := hdate.FromRD(733359)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(hd)
 	// Output: 15 Cheshvan 5769
+}
+
+// FromRD, like the other functions that build an HDate, reports a day it
+// cannot represent with an error rather than wrapping around.
+func ExampleFromRD_outOfRange() {
+	_, err := hdate.FromRD(hdate.Epoch)
+	fmt.Println(errors.Is(err, hdate.ErrOutOfRange))
+	_, err = hdate.New(hdate.MaxYear+1, hdate.Tishrei, 1)
+	fmt.Println(err)
+	// Output:
+	// true
+	// invalid Hebrew year 13761 (supported: 1 to 13760)
 }
 
 func ExampleMonthFromName() {
@@ -60,41 +76,44 @@ func ExampleDaysInMonth() {
 }
 
 func ExampleToRD() {
-	rataDie := hdate.ToRD(5769, hdate.Cheshvan, 15)
+	rataDie, err := hdate.ToRD(5769, hdate.Cheshvan, 15)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(rataDie)
 	// Output: 733359
 }
 
 func ExampleHDate_Greg() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	year, month, day := hd.Greg()
 	fmt.Println(year, month, day)
 	// Output: 2005 April 2
 }
 
 func ExampleHDate_Abs() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	rataDie := hd.Abs()
 	fmt.Println(rataDie)
 	// Output: 732038
 }
 
 func ExampleHDate_DaysInMonth() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	days := hd.DaysInMonth()
 	fmt.Println(days)
 	// Output: 29
 }
 
 func ExampleHDate_Weekday() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	dayOfWeek := hd.Weekday()
 	fmt.Println(dayOfWeek)
 	// Output: Saturday
 }
 
 func ExampleHDate_MonthName() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	fmt.Println(hd.MonthName("en"))
 	fmt.Println(hd.MonthName("he"))
 	fmt.Println(hd.MonthName("he-x-NoNikud"))
@@ -105,34 +124,34 @@ func ExampleHDate_MonthName() {
 }
 
 func ExampleHDate_IsLeapYear() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	leap := hd.IsLeapYear()
 	fmt.Println(leap)
 	// Output: true
 }
 
 func ExampleHDate_Gregorian() {
-	hd := hdate.New(5765, hdate.Adar2, 22)
+	hd := hdate.MustNew(5765, hdate.Adar2, 22)
 	t := hd.Gregorian()
 	fmt.Println(t)
 	// Output: 2005-04-02 00:00:00 +0000 UTC
 }
 
 func ExampleHDate_Before() {
-	orig := hdate.FromGregorian(2014, time.February, 19)
+	orig := hdate.MustFromGregorian(2014, time.February, 19)
 	hd := orig.Before(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
 	// Output: Sat, 15 Feb 2014 00:00:00 UTC
 }
 
 func ExampleHDate_OnOrBefore() {
-	orig := hdate.FromGregorian(2014, time.February, 19)
+	orig := hdate.MustFromGregorian(2014, time.February, 19)
 	hd := orig.OnOrBefore(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 22)
+	orig = hdate.MustFromGregorian(2014, time.February, 22)
 	hd = orig.OnOrBefore(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 23)
+	orig = hdate.MustFromGregorian(2014, time.February, 23)
 	hd = orig.OnOrBefore(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
 	// Output:
@@ -142,10 +161,10 @@ func ExampleHDate_OnOrBefore() {
 }
 
 func ExampleHDate_Nearest() {
-	orig := hdate.FromGregorian(2014, time.February, 19)
+	orig := hdate.MustFromGregorian(2014, time.February, 19)
 	hd := orig.Nearest(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 18)
+	orig = hdate.MustFromGregorian(2014, time.February, 18)
 	hd = orig.Nearest(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
 	// Output:
@@ -154,13 +173,13 @@ func ExampleHDate_Nearest() {
 }
 
 func ExampleHDate_OnOrAfter() {
-	orig := hdate.FromGregorian(2014, time.February, 19)
+	orig := hdate.MustFromGregorian(2014, time.February, 19)
 	hd := orig.OnOrAfter(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 22)
+	orig = hdate.MustFromGregorian(2014, time.February, 22)
 	hd = orig.OnOrAfter(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 23)
+	orig = hdate.MustFromGregorian(2014, time.February, 23)
 	hd = orig.OnOrAfter(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
 	// Output:
@@ -170,13 +189,13 @@ func ExampleHDate_OnOrAfter() {
 }
 
 func ExampleHDate_After() {
-	orig := hdate.FromGregorian(2014, time.February, 19)
+	orig := hdate.MustFromGregorian(2014, time.February, 19)
 	hd := orig.After(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 22)
+	orig = hdate.MustFromGregorian(2014, time.February, 22)
 	hd = orig.After(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
-	orig = hdate.FromGregorian(2014, time.February, 23)
+	orig = hdate.MustFromGregorian(2014, time.February, 23)
 	hd = orig.After(time.Saturday)
 	fmt.Println(hd.Gregorian().Format(time.RFC1123))
 	// Output:
@@ -186,27 +205,27 @@ func ExampleHDate_After() {
 }
 
 func ExampleNew() {
-	hd := hdate.New(5782, hdate.Nisan, 30)
+	hd := hdate.MustNew(5782, hdate.Nisan, 30)
 	fmt.Println(hd)
 	// Output: 30 Nisan 5782
 }
 
 func ExampleHDate_Next() {
-	orig := hdate.New(5782, hdate.Nisan, 30)
+	orig := hdate.MustNew(5782, hdate.Nisan, 30)
 	hd := orig.Next()
 	fmt.Println(hd)
 	// Output: 1 Iyyar 5782
 }
 
 func ExampleHDate_Prev() {
-	orig := hdate.New(5782, hdate.Tishrei, 1)
+	orig := hdate.MustNew(5782, hdate.Tishrei, 1)
 	hd := orig.Prev()
 	fmt.Println(hd)
 	// Output: 29 Elul 5781
 }
 
 func ExampleHDate_String() {
-	hd := hdate.New(5783, hdate.Elul, 29)
+	hd := hdate.MustNew(5783, hdate.Elul, 29)
 	str := hd.String()
 	fmt.Println(str)
 	// Output: 29 Elul 5783
@@ -219,39 +238,39 @@ func ExampleHMonth_String() {
 }
 
 func ExampleHDate_Month() {
-	hd := hdate.New(5769, hdate.Cheshvan, 15)
+	hd := hdate.MustNew(5769, hdate.Cheshvan, 15)
 	fmt.Println(hd.Month())
 	// Output: Cheshvan
 }
 
 func ExampleHDate_Year() {
-	hd := hdate.New(5769, hdate.Cheshvan, 15)
+	hd := hdate.MustNew(5769, hdate.Cheshvan, 15)
 	fmt.Println(hd.Year())
 	// Output: 5769
 }
 
 func ExampleHDate_Day() {
-	hd := hdate.New(5769, hdate.Cheshvan, 15)
+	hd := hdate.MustNew(5769, hdate.Cheshvan, 15)
 	fmt.Println(hd.Day())
 	// Output: 15
 }
 
 /***** anniversary ******/
 
-func ExampleGetYahrzeit() {
-	hd := hdate.FromGregorian(2014, time.March, 2)
+func ExampleYahrzeit() {
+	hd := hdate.MustFromGregorian(2014, time.March, 2)
 	fmt.Println(hd)
-	yahrzeit, _ := hdate.GetYahrzeit(5783, hd)
+	yahrzeit, _ := hdate.Yahrzeit(5783, hd)
 	fmt.Println(yahrzeit)
 	// Output:
 	// 30 Adar I 5774
 	// 30 Sh'vat 5783
 }
 
-func ExampleGetBirthdayOrAnniversary() {
-	hd := hdate.FromGregorian(2014, time.March, 2)
+func ExampleBirthdayOrAnniversary() {
+	hd := hdate.MustFromGregorian(2014, time.March, 2)
 	fmt.Println(hd)
-	yahrzeit, _ := hdate.GetBirthdayOrAnniversary(5783, hd)
+	yahrzeit, _ := hdate.BirthdayOrAnniversary(5783, hd)
 	fmt.Println(yahrzeit)
 	// Output:
 	// 30 Adar I 5774

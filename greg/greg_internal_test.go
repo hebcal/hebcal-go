@@ -7,28 +7,43 @@ import (
 )
 
 // gregAdjustmentBeginRD is hardcoded so that the hot path does not have to
-// recompute it. Prove it stays in sync with the value ToRD derives, and with
-// the exported GREG_ADJUSTMENT_BEGIN/END variables.
+// recompute it. Prove it stays in sync with the value ToRD derives, and that
+// the day after it is the first Gregorian day.
 func TestGregAdjustmentBeginRD(t *testing.T) {
-	got := ToRD(gregAdjustmentBeginYear, gregAdjustmentBeginMonth, gregAdjustmentBeginDay)
+	got := MustToRD(gregAdjustmentBeginYear, gregAdjustmentBeginMonth, gregAdjustmentBeginDay)
 	if got != gregAdjustmentBeginRD {
-		t.Errorf("gregAdjustmentBeginRD = %d, ToRD(begin) = %d", int64(gregAdjustmentBeginRD), got)
+		t.Errorf("gregAdjustmentBeginRD = %d, ToRD(begin) = %d", gregAdjustmentBeginRD, got)
 	}
-	if got != DateToRD(GREG_ADJUSTMENT_BEGIN) {
-		t.Errorf("gregAdjustmentBeginRD = %d, DateToRD(GREG_ADJUSTMENT_BEGIN) = %d",
-			int64(gregAdjustmentBeginRD), DateToRD(GREG_ADJUSTMENT_BEGIN))
+	end := MustToRD(gregAdjustmentEndYear, gregAdjustmentEndMonth, gregAdjustmentEndDay)
+	if end != gregAdjustmentBeginRD+1 {
+		t.Errorf("ToRD(end) = %d, want %d", end, gregAdjustmentBeginRD+1)
 	}
+}
 
-	year, month, day := GREG_ADJUSTMENT_BEGIN.Date()
-	if year != gregAdjustmentBeginYear || month != gregAdjustmentBeginMonth || day != gregAdjustmentBeginDay {
-		t.Errorf("GREG_ADJUSTMENT_BEGIN = %v-%v-%v, want %v-%v-%v",
-			year, month, day, gregAdjustmentBeginYear, gregAdjustmentBeginMonth, gregAdjustmentBeginDay)
-	}
+var (
+	leapYears = []int{2024, 1900, 2000, 1752, 1700, 88, -1, -101}
+	sinkBool  bool
+)
 
-	year, month, day = GREG_ADJUSTMENT_END.Date()
-	if year != gregAdjustmentEndYear || month != gregAdjustmentEndMonth || day != gregAdjustmentEndDay {
-		t.Errorf("GREG_ADJUSTMENT_END = %v-%v-%v, want %v-%v-%v",
-			year, month, day, gregAdjustmentEndYear, gregAdjustmentEndMonth, gregAdjustmentEndDay)
+func BenchmarkIsLeapYear(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		sinkBool = isLeapYear(leapYears[i%len(leapYears)])
+	}
+}
+
+func TestIsLeapYear(t *testing.T) {
+	for _, tc := range []struct {
+		year int
+		want bool
+	}{
+		{2024, true}, {2023, false}, {1900, false}, {2000, true},
+		{1700, true}, // Julian rule
+		{-1, true},   // 1 BCE
+		{-101, true}, // Julian, divisible by 4 once shifted
+	} {
+		if got := isLeapYear(tc.year); got != tc.want {
+			t.Errorf("isLeapYear(%d) = %v, want %v", tc.year, got, tc.want)
+		}
 	}
 }
 
@@ -84,7 +99,7 @@ func TestModQuotientMatchFloatImpl(t *testing.T) {
 // including the Julian period, the 1752 transition, and dates BCE.
 func TestRoundTripExhaustive(t *testing.T) {
 	// -1_000_000 .. 800_000 spans roughly 2700 BCE through 2190 CE.
-	for rd := int64(-1_000_000); rd <= 800_000; rd++ {
+	for rd := RD(-1_000_000); rd <= 800_000; rd++ {
 		year, month, day := FromRD(rd)
 		if year == 0 {
 			t.Fatalf("FromRD(%d) returned year 0", rd)
@@ -96,21 +111,21 @@ func TestRoundTripExhaustive(t *testing.T) {
 			t.Fatalf("FromRD(%d) = %d-%v-%d, day out of range (month has %d days)",
 				rd, year, month, day, DaysIn(month, year))
 		}
-		if got := ToRD(year, month, day); got != rd {
-			t.Fatalf("round trip failed: FromRD(%d) = %d-%v-%d, ToRD(that) = %d",
-				rd, year, month, day, got)
+		if got, err := ToRD(year, month, day); err != nil || got != rd {
+			t.Fatalf("round trip failed: FromRD(%d) = %d-%v-%d, ToRD(that) = %d, %v",
+				rd, year, month, day, got, err)
 		}
 	}
 }
 
 // The proleptic conversions must likewise be exact inverses.
 func TestProlepticRoundTripExhaustive(t *testing.T) {
-	for rd := int64(-500_000); rd <= 800_000; rd++ {
+	for rd := RD(-500_000); rd <= 800_000; rd++ {
 		year, month, day := ProlepticFromRD(rd)
 		if month < time.January || month > time.December {
 			t.Fatalf("ProlepticFromRD(%d) returned month %d", rd, month)
 		}
-		if got := ProlepticToRD(year, month, day); got != rd {
+		if got, err := ProlepticToRD(year, month, day); err != nil || got != rd {
 			t.Fatalf("proleptic round trip failed: ProlepticFromRD(%d) = %d-%v-%d, ProlepticToRD(that) = %d",
 				rd, year, month, day, got)
 		}

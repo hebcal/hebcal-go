@@ -41,10 +41,10 @@ func TestYahrzeit(t *testing.T) {
 		name := item[1]
 		expected := strings.Split(item[2], " ")
 		t, _ := time.Parse("2006-01-02", gregDate)
-		hd := hdate.FromTime(t)
+		hd, _ := hdate.FromTime(t)
 		for i := 0; i < 25; i++ {
 			hyear := i + 5778
-			yahrzeit, _ := hdate.GetYahrzeit(hyear, hd)
+			yahrzeit, _ := hdate.Yahrzeit(hyear, hd)
 			gy, gm, gd := yahrzeit.Greg()
 			actual := fmt.Sprintf("%d/%d/%d", gm, gd, gy)
 			assert.Equal(expected[i], actual, name)
@@ -79,10 +79,10 @@ func TestBirthday(t *testing.T) {
 		name := item[1]
 		expected := strings.Split(item[2], " ")
 		t, _ := time.Parse("2006-01-02", gregDate)
-		hd := hdate.FromTime(t)
+		hd, _ := hdate.FromTime(t)
 		for i := 0; i < 21; i++ {
 			hyear := i + 5753
-			birthday, _ := hdate.GetBirthdayOrAnniversary(hyear, hd)
+			birthday, _ := hdate.BirthdayOrAnniversary(hyear, hd)
 			gy, gm, gd := birthday.Greg()
 			actual := fmt.Sprintf("%d/%d/%d", gm, gd, gy)
 			assert.Equal(expected[i], actual, name+" "+birthday.String())
@@ -92,11 +92,11 @@ func TestBirthday(t *testing.T) {
 
 func TestBirthdayOnOrBefore(t *testing.T) {
 	assert := assert.New(t)
-	orig := hdate.New(5753, hdate.Adar1, 9)
-	birthday, err := hdate.GetBirthdayOrAnniversary(5753, orig)
+	orig := hdate.MustNew(5753, hdate.Adar1, 9)
+	birthday, err := hdate.BirthdayOrAnniversary(5753, orig)
 	assert.Equal(err, nil)
 	assert.Equal(birthday, orig)
-	birthday, err = hdate.GetBirthdayOrAnniversary(5752, orig)
+	birthday, err = hdate.BirthdayOrAnniversary(5752, orig)
 	assert.Equal(birthday, hdate.HDate{})
 	assert.Equal(err, errors.New("year 5752 occurs before original date"))
 }
