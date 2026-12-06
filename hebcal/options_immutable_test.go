@@ -33,10 +33,9 @@ func normalizingOptions() hebcal.Options {
 		Yahrzeits:        []hebcal.UserYahrzeit{},
 		UserEvents:       []hebcal.UserEventSpec{{Month: hdate.Nisan, Day: 20, Desc: "Birthday"}},
 		Mask: event.RoshChodesh | event.ModernHoliday | event.MinorFast |
-			event.SpecialShabbat | event.ParshaHashavua | event.DafYomi |
-			event.OmerCount | event.ShabbatMevarchim | event.MishnaYomi |
-			event.NachYomi | event.YomKippurKatan | event.BeHaB |
-			event.YerushalmiYomi | event.KiddushLevana | event.Yizkor |
+			event.SpecialShabbat | event.ParshaHashavua | event.DailyLearning |
+			event.OmerCount | event.ShabbatMevarchim | event.YomKippurKatan |
+			event.BeHaB | event.KiddushLevana | event.Yizkor |
 			event.LightCandles | event.LightCandlesTzeis | event.YomTovEnds,
 	}
 }

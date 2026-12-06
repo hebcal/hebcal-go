@@ -599,19 +599,6 @@ const maskLightCandles = event.LightCandles |
 	event.ChanukahCandles |
 	event.YomTovEnds
 
-// addDailyLearning adds a schedule name to opts.DailyLearning unless it is
-// already there (names are case-insensitive). It never writes to the backing
-// array of the caller's slice.
-func addDailyLearning(opts *Options, name string) {
-	for _, n := range opts.DailyLearning {
-		if strings.EqualFold(n, name) {
-			return
-		}
-	}
-	dl := opts.DailyLearning
-	opts.DailyLearning = append(dl[:len(dl):len(dl)], name)
-}
-
 func getMaskFromOptions(opts *Options) event.Flags {
 	if opts.Mask != 0 {
 		m := opts.Mask
@@ -630,29 +617,17 @@ func getMaskFromOptions(opts *Options) event.Flags {
 		if m.Has(event.ParshaHashavua) {
 			opts.Sedrot = true
 		}
-		if m.Has(event.DafYomi) {
-			addDailyLearning(opts, "dafYomi")
-		}
 		if m.Has(event.OmerCount) {
 			opts.Omer = true
 		}
 		if m.Has(event.ShabbatMevarchim) {
 			opts.ShabbatMevarchim = true
 		}
-		if m.Has(event.MishnaYomi) {
-			addDailyLearning(opts, "mishnaYomi")
-		}
-		if m.Has(event.NachYomi) {
-			addDailyLearning(opts, "nachYomi")
-		}
 		if m.Has(event.YomKippurKatan) {
 			opts.YomKippurKatan = true
 		}
 		if m.Has(event.BeHaB) {
 			opts.BeHaB = true
-		}
-		if m.Has(event.YerushalmiYomi) {
-			addDailyLearning(opts, "yerushalmi-vilna")
 		}
 		if m.Has(event.KiddushLevana) {
 			opts.KiddushLevanaMaharil = true

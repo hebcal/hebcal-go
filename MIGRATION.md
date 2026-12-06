@@ -7,7 +7,8 @@ their own, `greg.RD` (an `int32`). The old modules stay published and
 unchanged; hebcal-go no longer uses them.
 
 Nothing about the calendar changed: every event has the same date,
-description, flags and rendering as in v0.51. Coming from a release before
+description and rendering as in v0.51, and the same flags but for the daily
+learning ones ([below](#one-flag-for-daily-learning)). Coming from a release before
 v0.50, read [the v0.50 guide](#migrating-to-hebcal-go-v050) below first.
 
 ### Import paths
@@ -147,9 +148,33 @@ opts := &hebcal.Options{DailyLearning: []string{"dafYomi", "yerushalmi-schottens
 
 Setting one of the old options together with the same name in
 `DailyLearning` used to emit each day's event twice; that can no longer
-happen. A non-zero `Mask` that has `event.DafYomi`, `event.MishnaYomi`,
-`event.NachYomi` or `event.YerushalmiYomi` still turns the schedule on (the
-Vilna edition for Yerushalmi), unless `DailyLearning` already names it.
+happen.
+
+### One flag for daily learning
+
+`event.DafYomi`, `event.MishnaYomi`, `event.YerushalmiYomi` and
+`event.NachYomi` are gone. Every daily learning event, whatever its schedule,
+carries `event.DailyLearning`:
+
+```go
+// before
+if ev.Flags().HasAny(event.DafYomi | event.DailyLearning) { ... }
+// after
+if ev.Flags().Has(event.DailyLearning) { ... }
+```
+
+To tell one schedule from another, look at the event's type or `Desc()`.
+
+`Options.Mask` can no longer turn a schedule on: a mask with
+`event.DafYomi` used to add `"dafYomi"` to `DailyLearning`. Name the
+schedules in `DailyLearning`, which works with or without a `Mask`.
+
+**The other flags were renumbered.** The flags after the four removed ones
+moved down to fill the gaps, so `event.OmerCount`, `event.Molad`,
+`event.Erev` and most others have new numeric values. Code that uses the
+constants needs no change. A `Flags` stored as a number (in a database, a
+URL, a cookie) has to be decoded with the old values and re-encoded, and no
+longer matches the numbers `@hebcal/core` uses.
 
 ### Smaller changes
 
@@ -863,4 +888,7 @@ v0.80, from [the section above](#migrating-to-hebcal-go-v080):
 | `Options{MishnaYomi: true}` | `Options{DailyLearning: []string{"mishnaYomi"}}` |
 | `Options{NachYomi: true}` | `Options{DailyLearning: []string{"nachYomi"}}` |
 | `Options{YerushalmiYomi: true}`, `YerushalmiEdition: hebcal.Vilna` / `Schottenstein` | `DailyLearning: []string{"yerushalmi-vilna"}` / `{"yerushalmi-schottenstein"}` |
+| `event.DafYomi`, `event.MishnaYomi`, `event.YerushalmiYomi`, `event.NachYomi` | `event.DailyLearning` |
+| `Options{Mask: event.DafYomi}` (turned the schedule on) | `Options{DailyLearning: []string{"dafYomi"}}` |
+| a `Flags` stored as a number | re-encode it: flags after bit 10 were renumbered |
 | any year, wrapping silently past ~9999 | Hebrew years 1-32767, Gregorian years -3761-29007; `ErrOutOfRange` outside |

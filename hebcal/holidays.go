@@ -307,9 +307,6 @@ func (p DayPart) String() string {
 	return dayPartNames[p]
 }
 
-const learningFlags = event.DailyLearning | event.DafYomi | event.MishnaYomi |
-	event.NachYomi | event.YerushalmiYomi
-
 // holidayDayPart returns the approximate time of day of a holiday, used to order
 // holidays on the same date. See DayPartOf for the full list.
 func holidayDayPart(ev event.HolidayEvent) DayPart {
@@ -327,7 +324,7 @@ func untimedDayPart(f event.Flags, desc string) DayPart {
 		return DayPartMorning
 	case f.HasAny(event.ShabbatMevarchim | event.Molad):
 		return DayPartMevarchim
-	case f.HasAny(learningFlags):
+	case f.Has(event.DailyLearning):
 		return DayPartLearning
 	}
 	return DayPartDay
