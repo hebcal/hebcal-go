@@ -430,7 +430,8 @@ func fromRD(rataDie greg.RD) HDate {
 // the Julian calendar before 9/14/1752 as greg.ToRD does.
 //
 // It returns greg.ToRD's error for a year outside [greg.MinYear,
-// greg.MaxYear] or a date that never occurred, and one matching
+// greg.MaxYear] (ErrOutOfRange) or a date that never occurred, such as
+// a day past the end of its month (ErrInvalidDate), and one matching
 // ErrOutOfRange for a date before 1 Tishrei of Hebrew year 1.
 func FromGregorian(year int, month time.Month, day int) (HDate, error) {
 	rataDie, err := greg.ToRD(year, month, day)

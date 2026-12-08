@@ -120,8 +120,25 @@ if errors.Is(err, hdate.ErrInvalidDate) { ... }   // no such month or day
 `greg.ErrOutOfRange` and `greg.ErrInvalidDate`, so either name matches an
 error from either package. `greg.ToRD`'s old panics, for year 0 and for the
 days 9/3/1752 to 9/13/1752 that never occurred, are `ErrInvalidDate` errors
-now. The messages for a bad month or day are unchanged; the one for a bad
-year now names the supported range.
+now. The messages for a bad Hebrew month or day are unchanged; the one for a
+bad year now names the supported range.
+
+`greg.ToRD` and `greg.ProlepticToRD` (and so `hdate.FromGregorian`,
+`FromProlepticGregorian` and `MustFromGregorian`) also check the month and
+day now: a month outside 1-12, or a day outside 1 to the length of that
+month, is an `ErrInvalidDate` error. They used to count on from the start
+of the month, so 12/40/2026 was 1/9/2027; that was right for a day past the
+end of a month but wrong for a month past 13, whose leap day it counted
+from the wrong year. To step past the end of a month, add days to the
+`greg.RD`:
+
+```go
+// Before
+rd := greg.ToRD(2026, time.December, 40)
+
+// After
+rd := greg.MustToRD(2026, time.December, 31) + 9
+```
 
 `HDate`'s `Next`, `Prev`, `Before`, `After`, `OnOrBefore`, `OnOrAfter` and
 `Nearest` panic only when the day they want is outside the range. `sedra.New`,
@@ -891,4 +908,5 @@ v0.80, from [the section above](#migrating-to-hebcal-go-v080):
 | `event.DafYomi`, `event.MishnaYomi`, `event.YerushalmiYomi`, `event.NachYomi` | `event.DailyLearning` |
 | `Options{Mask: event.DafYomi}` (turned the schedule on) | `Options{DailyLearning: []string{"dafYomi"}}` |
 | a `Flags` stored as a number | re-encode it: flags after bit 10 were renumbered |
+| `greg.ToRD(y, m, 40)` and the like, rolling over into the next month | an `ErrInvalidDate` error; add days to a valid date's `greg.RD` |
 | any year, wrapping silently past ~9999 | Hebrew years 1-32767, Gregorian years -3761-29007; `ErrOutOfRange` outside |

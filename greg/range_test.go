@@ -76,10 +76,9 @@ func TestToRDOutOfRange(t *testing.T) {
 		{greg.MinYear - 1, time.December, 31, greg.ErrOutOfRange},
 		{math.MaxInt32, time.January, 1, greg.ErrOutOfRange},
 		{math.MinInt32, time.January, 1, greg.ErrOutOfRange},
-		{2000, time.January, math.MaxInt32 + 1, greg.ErrOutOfRange},
-		{2000, time.Month(math.MaxInt32 + 1), 1, greg.ErrOutOfRange},
-		// in int32 range but the sum is not
-		{9999, time.December, math.MaxInt32, greg.ErrOutOfRange},
+		{2000, time.January, math.MaxInt32 + 1, greg.ErrInvalidDate},
+		{2000, time.Month(math.MaxInt32 + 1), 1, greg.ErrInvalidDate},
+		{9999, time.December, math.MaxInt32, greg.ErrInvalidDate},
 		{0, time.January, 1, greg.ErrInvalidDate},
 		{1752, time.September, 3, greg.ErrInvalidDate},
 		{1752, time.September, 13, greg.ErrInvalidDate},
@@ -94,12 +93,58 @@ func TestToRDOutOfRange(t *testing.T) {
 			t.Errorf("ProlepticToRD(%d, January, 1): err = %v, want ErrOutOfRange", year, err)
 		}
 	}
-	if _, err := greg.ProlepticToRD(9999, time.December, math.MaxInt32); !errors.Is(err, greg.ErrOutOfRange) {
-		t.Errorf("ProlepticToRD with a huge day: err = %v, want ErrOutOfRange", err)
+	if _, err := greg.ProlepticToRD(9999, time.December, math.MaxInt32); !errors.Is(err, greg.ErrInvalidDate) {
+		t.Errorf("ProlepticToRD with a huge day: err = %v, want ErrInvalidDate", err)
 	}
 	// proleptic year 0 is 1 BCE, and valid
 	if _, err := greg.ProlepticToRD(0, time.January, 1); err != nil {
 		t.Errorf("ProlepticToRD(0, January, 1): %v", err)
+	}
+}
+
+// A month outside 1-12 or a day outside its month is an error, not a date
+// that rolls over into the next month or year.
+func TestToRDInvalidMonthDay(t *testing.T) {
+	for _, tc := range []struct {
+		year      int
+		month     time.Month
+		day       int
+		julian    bool // valid for ToRD
+		proleptic bool // valid for ProlepticToRD
+	}{
+		{2026, time.December, 31, true, true},
+		{2026, time.December, 32, false, false},
+		{2026, time.December, 40, false, false},
+		{2026, time.April, 31, false, false},
+		{2026, time.March, 0, false, false},
+		{2026, time.March, -1, false, false},
+		{2026, 0, 1, false, false},
+		{2026, 13, 1, false, false},
+		{2027, 15, 1, false, false},
+		{2026, time.February, 29, false, false},
+		{2028, time.February, 29, true, true},
+		{2028, time.February, 30, false, false},
+		{2000, time.February, 29, true, true},
+		{1900, time.February, 29, false, false},
+		// a Julian leap year, not a Gregorian one
+		{1700, time.February, 29, true, false},
+		{1752, time.August, 40, false, false},
+		// 5 BCE: proleptic year -4 is a leap year; historical year -4 is not
+		{-4, time.February, 29, false, true},
+		{-5, time.February, 29, true, false},
+	} {
+		_, err := greg.ToRD(tc.year, tc.month, tc.day)
+		if tc.julian && err != nil {
+			t.Errorf("ToRD(%d, %d, %d): %v", tc.year, tc.month, tc.day, err)
+		} else if !tc.julian && !errors.Is(err, greg.ErrInvalidDate) {
+			t.Errorf("ToRD(%d, %d, %d): err = %v, want ErrInvalidDate", tc.year, tc.month, tc.day, err)
+		}
+		_, err = greg.ProlepticToRD(tc.year, tc.month, tc.day)
+		if tc.proleptic && err != nil {
+			t.Errorf("ProlepticToRD(%d, %d, %d): %v", tc.year, tc.month, tc.day, err)
+		} else if !tc.proleptic && !errors.Is(err, greg.ErrInvalidDate) {
+			t.Errorf("ProlepticToRD(%d, %d, %d): err = %v, want ErrInvalidDate", tc.year, tc.month, tc.day, err)
+		}
 	}
 }
 
