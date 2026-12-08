@@ -204,28 +204,39 @@ func MonthsInYear(year int) int {
 
 // DaysInYear computes the number of days in the Hebrew year.
 //
-// The year can be 353, 354, 355, 383, 384 or 385 days long.
+// The year can be 353, 354, 355, 383, 384 or 385 days long. A year before
+// MinYear does not exist and has 0 days. A year after MaxYear still gets its
+// length.
 func DaysInYear(year int) int {
-	if year < MinYear || year > MaxYear {
-		// Outside the range of newYear's RD; the int64 arithmetic of
-		// elapsedDays0 still has the answer.
-		return int(elapsedDays0(year+1) - elapsedDays0(year))
+	if year < MinYear {
+		return 0
+	}
+	if year > MaxYear {
+		// Past the years newYear serves; the int64 arithmetic of
+		// elapsedDays still has the answer.
+		return int(elapsedDays(year+1) - elapsedDays(year))
 	}
 	return int(newYear(year+1) - newYear(year))
 }
 
 // LongCheshvan returns true if Cheshvan is long (30 days) in Hebrew year.
+// It returns false for a year before MinYear.
 func LongCheshvan(year int) bool {
 	return DaysInYear(year)%10 == 5
 }
 
 // ShortKislev returns true if Kislev is short (29 days) in Hebrew year.
+// It returns false for a year before MinYear.
 func ShortKislev(year int) bool {
 	return DaysInYear(year)%10 == 3
 }
 
 // DaysInMonth returns the number of days in Hebrew month in a given year (29 or 30).
+// It returns 0 for a year before MinYear.
 func DaysInMonth(month HMonth, year int) int {
+	if year < MinYear {
+		return 0
+	}
 	return daysInMonth(yearType(DaysInYear(year)), month)
 }
 
@@ -262,19 +273,20 @@ func newYear(year int) greg.RD {
 		if n := atomic.LoadInt32(slot); n != 0 {
 			return greg.RD(n)
 		}
-		v := Epoch + greg.RD(elapsedDays0(year))
+		v := Epoch + greg.RD(elapsedDays(year))
 		atomic.StoreInt32(slot, int32(v))
 		return v
 	}
-	return Epoch + greg.RD(elapsedDays0(year))
+	return Epoch + greg.RD(elapsedDays(year))
 }
 
-// elapsedDays0 returns the number of days from the sunday prior to the start
+// elapsedDays returns the number of days from the sunday prior to the start
 // of the Hebrew calendar to the mean conjunction of Tishrei in Hebrew year.
 //
-// It works in int64 for DaysInYear, which accepts any year. For the years
-// newYear accepts, the largest intermediate (29*mElapsed) is about 4.9M.
-func elapsedDays0(year int) int64 {
+// It works in int64 for DaysInYear, which accepts any year from MinYear up.
+// For the years newYear accepts, the largest intermediate (29*mElapsed) is
+// about 4.9M.
+func elapsedDays(year int) int64 {
 	prevYear := int64(year) - 1
 	mElapsed := 235*(prevYear/19) + // Months in complete 19 year lunar (Metonic) cycles so far
 		12*(prevYear%19) + // Regular months in this cycle

@@ -203,7 +203,25 @@ func TestAnniversaryPastMaxYear(t *testing.T) {
 	}
 }
 
-// DaysInYear stays total, beyond the range too.
+// A year before MinYear has no days, and no month in it does.
+func TestBeforeMinYear(t *testing.T) {
+	for _, year := range []int{hdate.MinYear - 1, -1, -5000} {
+		if n := hdate.DaysInYear(year); n != 0 {
+			t.Errorf("DaysInYear(%d) = %d, want 0", year, n)
+		}
+		if n := hdate.DaysInMonth(hdate.Tishrei, year); n != 0 {
+			t.Errorf("DaysInMonth(Tishrei, %d) = %d, want 0", year, n)
+		}
+		if hdate.LongCheshvan(year) {
+			t.Errorf("LongCheshvan(%d) = true", year)
+		}
+		if hdate.ShortKislev(year) {
+			t.Errorf("ShortKislev(%d) = true", year)
+		}
+	}
+}
+
+// DaysInYear stays total past MaxYear.
 func TestDaysInYearOutsideRange(t *testing.T) {
 	for _, year := range []int{hdate.MaxYear, hdate.MaxYear + 1, 100000, 5_000_000} {
 		switch n := hdate.DaysInYear(year); n {
