@@ -45,6 +45,9 @@ func refToRD(year int, month HMonth, day int) greg.RD {
 	return newYear(year) + tempabs - 1
 }
 
+// Avg year length in the cycle (19 solar years with 235 lunar months)
+const avgHebrewYearDays float64 = 365.24682220597794
+
 func refFromRD(rataDie greg.RD) (int, HMonth, int) {
 	approx := float64(rataDie-Epoch) / avgHebrewYearDays
 	year := int(approx)

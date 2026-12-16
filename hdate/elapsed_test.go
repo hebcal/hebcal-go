@@ -121,3 +121,31 @@ func TestDaysInYearPastMaxYear(t *testing.T) {
 		t.Errorf("DaysInYear(MaxInt) = %d, want %d", got, want)
 	}
 }
+
+// estimateYear is the year of the date or, in the first 59 days of a year,
+// the year before: what fromRD relies on to use the estimated year's
+// length as the year type.
+func TestEstimateYear(t *testing.T) {
+	year := MinYear
+	for rd := Epoch + 1; rd <= maxRD; rd++ {
+		if rd == newYear(year+1) {
+			year++
+		}
+		est := estimateYear(rd)
+		if est != year && (est != year-1 || rd-newYear(year) >= 59) {
+			t.Fatalf("estimateYear(%d) = %d, in year %d, day %d", rd, est, year, rd-newYear(year))
+		}
+	}
+}
+
+// fromRD can estimate year 0 for a date early in year 1, and then uses the
+// length of year 0 as a year type, so it must be one of the six: year 0 is
+// a leap year of 383 days.
+func TestElapsedDaysYearZero(t *testing.T) {
+	if got := elapsedDays(0); got != -383 {
+		t.Errorf("elapsedDays(0) = %d, want -383", got)
+	}
+	if got := estimateYear(Epoch + 1); got != 0 {
+		t.Errorf("estimateYear(Epoch+1) = %d, want 0", got)
+	}
+}

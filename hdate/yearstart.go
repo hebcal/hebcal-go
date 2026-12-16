@@ -76,7 +76,8 @@ func b2u(b bool) uint32 {
 }
 
 // elapsedDays returns the number of days from Epoch to 1 Tishrei of the
-// Hebrew year, which must be in [MinYear, cycleYears+1].
+// Hebrew year, which must be in [0, cycleYears+1]. Year 0, before the
+// calendar's epoch, is negative: fromRD can ask for it.
 //
 // It is branch-free 32-bit arithmetic that relies on uint32 wrapping,
 // which Go defines. Ported from year_to_rd; the postponement checks use &
@@ -114,4 +115,24 @@ func elapsedDays(year int) greg.RD {
 
 	day := mon*29 + mhi*chalakimRem + dD
 	return greg.RD(day - shiftDays + bump)
+}
+
+const (
+	// A fixed-point multiplier, 2^40 / the mean year length, rounded up:
+	// 235 months of 29 days and monthFracPart chalakim per 19 years.
+	dayToYear = (19*partsPerDay)<<40/(235*(29*partsPerDay+monthFracPart)) + 1
+	// Adds about a year, as day 0 is in year 1, and centers the estimate
+	// in its working offsets (333..362 days); 1373428 is -Epoch.
+	estimateShift = ((347 + 1373428) * dayToYear) >> 32 // 962873
+)
+
+// estimateYear returns the Hebrew year that rataDie falls in, or the year
+// before it, which it returns only for one of the first 59 days of a
+// year. rataDie must be in [Epoch+1, maxRD], for which the result is in
+// [0, MaxYear].
+//
+// Ported from the year estimate in rd_to_year_len_doy.
+func estimateYear(rataDie greg.RD) int {
+	offset := int32(int64(rataDie) * dayToYear >> 32)
+	return int((offset + estimateShift) >> 8)
 }
