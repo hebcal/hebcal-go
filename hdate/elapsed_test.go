@@ -51,7 +51,7 @@ func TestMaxRD(t *testing.T) {
 	}
 }
 
-// elapsedDaysRef is the elapsedDays this package used before yearstart.go:
+// elapsedDaysRef is the elapsedDays this package used before joffe.go:
 // the classic computation, from the original C hebcal, in int64. It is the
 // reference the new one is tested against.
 func elapsedDaysRef(year int64) int64 {

@@ -44,7 +44,7 @@ import (
 	"github.com/hebcal/hebcal-go/greg"
 )
 
-// The rest of the algorithm, year_to_rd, is elapsedDays in yearstart.go.
+// The rest of the algorithm, year_to_rd, is elapsedDays in joffe.go.
 
 const (
 	bjEpoch = -1373428 // the day before 1 Tishrei 1 AM

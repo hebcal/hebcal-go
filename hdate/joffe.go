@@ -1,8 +1,9 @@
 package hdate
 
-// This file is a Go port of year_to_rd from Ben Joffe's fast Hebrew date
-// algorithm, and unlike the rest of this package it is distributed under
-// the MIT license of the code it ports:
+// This file is a Go port of two parts of Ben Joffe's fast Hebrew date
+// algorithm: year_to_rd (elapsedDays) and the year estimate of
+// rd_to_year_len_doy (estimateYear). Unlike the rest of this package it is
+// distributed under the MIT license of the code it ports:
 //
 // Article:   https://www.benjoffe.com/fast-hebrew-date
 // Reference: https://github.com/benjoffe/fast-world-calendars/blob/main/hebrew/algorithms/benjoffe.hpp
