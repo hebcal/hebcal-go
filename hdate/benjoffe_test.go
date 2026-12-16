@@ -1,8 +1,8 @@
 package hdate
 
-// A Go port of Ben Joffe's fast Hebrew date algorithm, for comparison with
-// this package's conversions. It is test code only: nothing in the package
-// calls it.
+// A Go port of the rest of Ben Joffe's fast Hebrew date algorithm, for
+// comparison with this package's conversions. It is test code only: nothing
+// in the package calls it.
 //
 // Article:   https://www.benjoffe.com/fast-hebrew-date
 // Reference: https://github.com/benjoffe/fast-world-calendars/blob/main/hebrew/algorithms/benjoffe.hpp
@@ -44,80 +44,23 @@ import (
 	"github.com/hebcal/hebcal-go/greg"
 )
 
+// The rest of the algorithm, year_to_rd, is elapsedDays in yearstart.go.
+
 const (
 	bjEpoch = -1373428 // the day before 1 Tishrei 1 AM
 
-	bjCPDay = 24 * 1080                           // chalakim per day
-	bjMFrac = 12*1080 + 793                       // chalakim per month above 29 days
-	bjChRem = (bjMFrac << 16) / (bjCPDay * 7) * 7 // 34769
-
-	bjYearNum = 235 * (29*bjCPDay + bjMFrac)
+	bjCPDay   = 24 * 1080
+	bjYearNum = 235 * (29*bjCPDay + 12*1080 + 793)
 	bjYearDen = 19 * bjCPDay
 	bjDToYear = (bjYearDen<<40)/bjYearNum + 1
-
-	bjCycles  = 47 * 9
-	bjCyclesM = 181440 * 19
-	bjCyclesD = 5358031
-
-	bjShiftM = 1887378 + bjCyclesM*bjCycles // 1,460,120,658
-	bjShiftD = 2933804 + bjCyclesD*bjCycles // 2,269,380,917
 
 	bjEstShift = ((347 - bjEpoch) * bjDToYear) >> 32 // 962873
 )
 
-func b2u(b bool) uint32 {
-	var x uint32
-	if b {
-		x = 1
-	}
-	return x
-}
-
-// bjFastMod7 is x % 7 for x in [0, 178956972].
-func bjFastMod7(d uint32) uint32 {
-	const m = (1<<32)/7 + 1
-	return (d * m) >> 29
-}
-
-// bjFastDiv19 is x / 19 over about 88% of the uint32 range.
-func bjFastDiv19(x uint32) uint32 {
-	const m = (1<<35)/19 + 1
-	return uint32(uint64(x) * m >> 35)
-}
-
 // bjYearToRD is the number of days from bjEpoch to 1 Tishrei of year
 // (wrapping, as uint32).
 func bjYearToRD(year int32) uint32 {
-	// Metonic cycle
-	m := uint32(year)*235 + bjShiftM
-	mon := bjFastDiv19(m)
-	mR := m - 19*mon
-
-	// Chalakim cycle
-	mhi := mon >> 16
-	d := mon*bjMFrac - mhi*(bjChRem*bjCPDay)
-	dD := d / bjCPDay
-	dR := d % bjCPDay
-
-	// Weekday cycle (Mon..Sun -> 0..6)
-	weekday := bjFastMod7(mon + dD)
-
-	// Molad (lunar) postponements, only for Mon/Tue
-	monBump := b2u(mR < 7) & b2u(dR >= 23269) // & not &&: no branch
-	tueBump := (b2u(mR < 12) & b2u(dR >= 16404)) * 2
-
-	wkdBump := 1 - weekday%2
-	molBump := monBump
-	if weekday != 0 {
-		molBump = tueBump
-	}
-	bump := molBump
-	if weekday > 1 {
-		bump = wkdBump
-	}
-
-	day := mon*29 + mhi*bjChRem + dD
-	return day - bjShiftD + bump
+	return uint32(elapsedDays(int(year)))
 }
 
 func bjRDYearToDOY(rd, year int32) uint32 {

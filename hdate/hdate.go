@@ -212,8 +212,10 @@ func DaysInYear(year int) int {
 		return 0
 	}
 	if year > MaxYear {
-		// Past the years newYear serves; the int64 arithmetic of
-		// elapsedDays still has the answer.
+		// Past the years newYear serves. The calendar repeats every
+		// cycleYears years, so take the year's twin in the first cycle,
+		// which elapsedDays serves.
+		year = (year-1)%cycleYears + 1
 		return int(elapsedDays(year+1) - elapsedDays(year))
 	}
 	return int(newYear(year+1) - newYear(year))
@@ -273,48 +275,11 @@ func newYear(year int) greg.RD {
 		if n := atomic.LoadInt32(slot); n != 0 {
 			return greg.RD(n)
 		}
-		v := Epoch + greg.RD(elapsedDays(year))
+		v := Epoch + elapsedDays(year)
 		atomic.StoreInt32(slot, int32(v))
 		return v
 	}
-	return Epoch + greg.RD(elapsedDays(year))
-}
-
-// elapsedDays returns the number of days from the sunday prior to the start
-// of the Hebrew calendar to the mean conjunction of Tishrei in Hebrew year.
-//
-// It works in int64 for DaysInYear, which accepts any year from MinYear up.
-// For the years newYear accepts, the largest intermediate (29*mElapsed) is
-// about 4.9M.
-func elapsedDays(year int) int64 {
-	prevYear := int64(year) - 1
-	mElapsed := 235*(prevYear/19) + // Months in complete 19 year lunar (Metonic) cycles so far
-		12*(prevYear%19) + // Regular months in this cycle
-		(((prevYear%19)*7 + 1) / 19) // Leap months this cycle
-
-	pElapsed := 204 + 793*(mElapsed%1080)
-
-	hElapsed := 5 +
-		12*mElapsed +
-		793*(mElapsed/1080) +
-		(pElapsed / 1080)
-
-	parts := (pElapsed % 1080) + 1080*(hElapsed%24)
-
-	day := 1 + 29*mElapsed + (hElapsed / 24)
-
-	altDay := day
-
-	if (parts >= 19440) ||
-		(((day % 7) == 2) && (parts >= 9924) && !IsLeapYear(year)) ||
-		(((day % 7) == 1) && (parts >= 16789) && IsLeapYear(int(prevYear))) {
-		altDay = day + 1
-	}
-
-	if altDay%7 == 0 || altDay%7 == 3 || altDay%7 == 5 {
-		return altDay + 1
-	}
-	return altDay
+	return Epoch + elapsedDays(year)
 }
 
 // ToRD converts Hebrew date to R.D. (Rata Die) fixed days.
