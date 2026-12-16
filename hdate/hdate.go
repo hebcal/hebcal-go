@@ -185,9 +185,6 @@ func rdError(rataDie greg.RD) error {
 // TestMaxRD checks it.
 const maxRD greg.RD = 10594613
 
-// Avg year length in the cycle (19 solar years with 235 lunar months)
-const avgHebrewYearDays float64 = 365.24682220597794
-
 // IsLeapYear returns true if Hebrew year is a leap year.
 func IsLeapYear(year int) bool {
 	return (1+year*7)%19 < 7
@@ -212,8 +209,10 @@ func DaysInYear(year int) int {
 		return 0
 	}
 	if year > MaxYear {
-		// Past the years newYear serves; the int64 arithmetic of
-		// elapsedDays still has the answer.
+		// Past the years newYear serves. The calendar repeats every
+		// cycleYears years, so take the year's twin in the first cycle,
+		// which elapsedDays serves.
+		year = (year-1)%cycleYears + 1
 		return int(elapsedDays(year+1) - elapsedDays(year))
 	}
 	return int(newYear(year+1) - newYear(year))
@@ -265,7 +264,7 @@ const (
 var edCache [edCacheMax - edCacheMin + 1]greg.RD
 
 // newYear returns the R.D. of 1 Tishrei of the Hebrew year, which must be
-// in [MinYear, MaxYear+1].
+// in [0, MaxYear+1]. Year 0 is before Epoch, for fromRD's estimate.
 func newYear(year int) greg.RD {
 	if year >= edCacheMin && year <= edCacheMax {
 		// greg.RD's underlying type is int32, so the pointer converts.
@@ -273,48 +272,11 @@ func newYear(year int) greg.RD {
 		if n := atomic.LoadInt32(slot); n != 0 {
 			return greg.RD(n)
 		}
-		v := Epoch + greg.RD(elapsedDays(year))
+		v := Epoch + elapsedDays(year)
 		atomic.StoreInt32(slot, int32(v))
 		return v
 	}
-	return Epoch + greg.RD(elapsedDays(year))
-}
-
-// elapsedDays returns the number of days from the sunday prior to the start
-// of the Hebrew calendar to the mean conjunction of Tishrei in Hebrew year.
-//
-// It works in int64 for DaysInYear, which accepts any year from MinYear up.
-// For the years newYear accepts, the largest intermediate (29*mElapsed) is
-// about 4.9M.
-func elapsedDays(year int) int64 {
-	prevYear := int64(year) - 1
-	mElapsed := 235*(prevYear/19) + // Months in complete 19 year lunar (Metonic) cycles so far
-		12*(prevYear%19) + // Regular months in this cycle
-		(((prevYear%19)*7 + 1) / 19) // Leap months this cycle
-
-	pElapsed := 204 + 793*(mElapsed%1080)
-
-	hElapsed := 5 +
-		12*mElapsed +
-		793*(mElapsed/1080) +
-		(pElapsed / 1080)
-
-	parts := (pElapsed % 1080) + 1080*(hElapsed%24)
-
-	day := 1 + 29*mElapsed + (hElapsed / 24)
-
-	altDay := day
-
-	if (parts >= 19440) ||
-		(((day % 7) == 2) && (parts >= 9924) && !IsLeapYear(year)) ||
-		(((day % 7) == 1) && (parts >= 16789) && IsLeapYear(int(prevYear))) {
-		altDay = day + 1
-	}
-
-	if altDay%7 == 0 || altDay%7 == 3 || altDay%7 == 5 {
-		return altDay + 1
-	}
-	return altDay
+	return Epoch + elapsedDays(year)
 }
 
 // ToRD converts Hebrew date to R.D. (Rata Die) fixed days.
@@ -415,23 +377,19 @@ func MustFromRD(rataDie greg.RD) HDate {
 
 // fromRD is FromRD for an rataDie already checked to be in range.
 func fromRD(rataDie greg.RD) HDate {
-	// Estimate the year from the mean year length, then correct. The estimate
-	// is off by at most a year or so, and rataDie > Epoch guarantees that year
-	// 1 always starts on or before rataDie, so the search cannot run away.
-	year := int(float64(rataDie-Epoch) / avgHebrewYearDays)
-	if year > MaxYear {
-		year = MaxYear
-	}
-	if year < 1 {
-		year = 1
-	}
-	for year > 1 && newYear(year) > rataDie {
-		year--
-	}
-	for newYear(year+1) <= rataDie {
+	// The estimate is the year or the year before, and the start of the
+	// next year tells which. It undershoots only in the first 59 days of a
+	// year, Tishrei and the first 29 days of Cheshvan, which are the same
+	// in every type of year, so the length of the estimated year serves
+	// as the type even when the date is in the next one.
+	year := estimateYear(rataDie)
+	rh := newYear(year)
+	next := newYear(year + 1)
+	t := yearType(int(next - rh))
+	if rataDie >= next {
 		year++
+		rh = next
 	}
-	rh, t := yearInfo(year)
 	dayOfYear := int(rataDie - rh) // 0-based
 	month := monthByDayOfYear[t][dayOfYear]
 	day := dayOfYear - int(monthOffsetTab[t][month]) + 1
