@@ -137,3 +137,36 @@ func TestNewOmerEventRange(t *testing.T) {
 		assert.Equal(t, ev, omer.MustNewOmerEvent(hd, day))
 	}
 }
+
+func TestDay(t *testing.T) {
+	// Compare with the count from 16 Nisan by day number, over leap and
+	// common years of every length.
+	for year := 5700; year <= 5800; year++ {
+		begin := hdate.MustToRD(year, hdate.Nisan, 16)
+		start := hdate.MustToRD(year, hdate.Nisan, 1)
+		end := hdate.MustToRD(year, hdate.Tamuz, 1)
+		for abs := start; abs < end; abs++ {
+			hd := hdate.MustFromRD(abs)
+			want := 0
+			if n := int(abs - begin + 1); n >= 1 && n <= 49 {
+				want = n
+			}
+			assert.Equal(t, want, omer.Day(hd), "%v", hd)
+		}
+	}
+	assert.Equal(t, 0, omer.Day(hdate.MustNew(5787, hdate.Tishrei, 20)))
+}
+
+func ExampleDay() {
+	fmt.Println(omer.Day(hdate.MustNew(5786, hdate.Nisan, 15)))
+	fmt.Println(omer.Day(hdate.MustNew(5786, hdate.Nisan, 16)))
+	fmt.Println(omer.Day(hdate.MustNew(5786, hdate.Iyyar, 18)))
+	fmt.Println(omer.Day(hdate.MustNew(5786, hdate.Sivan, 5)))
+	fmt.Println(omer.Day(hdate.MustNew(5786, hdate.Sivan, 6)))
+	// Output:
+	// 0
+	// 1
+	// 33
+	// 49
+	// 0
+}
