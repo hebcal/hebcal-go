@@ -450,7 +450,15 @@ func getStartAndEnd(opts *Options) (greg.RD, greg.RD, error) {
 		return 0, 0, gregorianRangeError(year, err)
 	}
 	if opts.Month != 0 {
-		return startAbs, startAbs + greg.RD(greg.DaysIn(opts.Month, year)) - 1, nil
+		// The last day comes from toRD rather than from a month length, which
+		// differs between the two calendars (February 1700) and overcounts
+		// September 1752, with its eleven missing days.
+		if opts.Month == time.December {
+			endAbs, err := toRD(year, time.December, 31)
+			return startAbs, endAbs, err
+		}
+		nextMonth, err := toRD(year, opts.Month+1, 1)
+		return startAbs, nextMonth - 1, err
 	}
 	lastYear := year + numYears - 1
 	// historical Gregorian calendar has no year 0; 1 BC (-1) is
