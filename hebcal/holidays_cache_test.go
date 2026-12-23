@@ -31,7 +31,7 @@ func TestHolidaysForYearCache(t *testing.T) {
 	}
 }
 
-// TestHolidaysForYearConcurrent exercises the RWMutex under -race.
+// TestHolidaysForYearConcurrent exercises the cache's lock under -race.
 func TestHolidaysForYearConcurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := 0; i < 64; i++ {
@@ -44,6 +44,54 @@ func TestHolidaysForYearConcurrent(t *testing.T) {
 		}(i)
 	}
 	wg.Wait()
+}
+
+// TestHolidayYearLRU checks that a full cache drops the least recently used
+// entry, and that adding a key twice keeps the first value.
+func TestHolidayYearLRU(t *testing.T) {
+	c := newHolidayYearLRU(2)
+	k1, k2, k3 := holidaysYearKey{5781, false}, holidaysYearKey{5781, true}, holidaysYearKey{5782, false}
+	v1, v2, v3 := &holidayYear{}, &holidayYear{}, &holidayYear{}
+	c.add(k1, v1)
+	c.add(k2, v2)
+	if c.get(k1) != v1 { // k2 is now the older
+		t.Fatal("k1 not cached")
+	}
+	c.add(k3, v3)
+	if c.get(k2) != nil {
+		t.Error("k2 should have been dropped")
+	}
+	if c.get(k1) != v1 || c.get(k3) != v3 {
+		t.Error("k1 and k3 should be cached")
+	}
+	if got := c.add(k1, &holidayYear{}); got != v1 {
+		t.Error("adding k1 again should return the value already cached")
+	}
+	if len(c.entries) != 2 || c.order.Len() != 2 {
+		t.Errorf("got %d entries, %d in order, want 2", len(c.entries), c.order.Len())
+	}
+}
+
+// TestHolidaysForYearCacheBounded checks that asking about many years does
+// not grow the cache past its capacity, and that a dropped year is computed
+// again with the same holidays.
+func TestHolidaysForYearCacheBounded(t *testing.T) {
+	before := HolidaysForYear(1, false)
+	for year := 2; year <= 2*holidaysCacheYears; year++ {
+		HolidaysForYear(year, false)
+		HolidaysForYear(year, true)
+	}
+	c := holidaysForYearCache
+	if n := len(c.entries); n != 2*holidaysCacheYears || c.order.Len() != n {
+		t.Errorf("got %d entries, %d in order, want %d", n, c.order.Len(), 2*holidaysCacheYears)
+	}
+	after := HolidaysForYear(1, false)
+	if &before[0] == &after[0] {
+		t.Error("year 1 should have been dropped and computed again")
+	}
+	if !reflect.DeepEqual(before, after) {
+		t.Error("year 1 differs after being computed again")
+	}
 }
 
 func BenchmarkHolidaysForYearCached(b *testing.B) {
