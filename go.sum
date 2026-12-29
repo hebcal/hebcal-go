@@ -4,8 +4,8 @@ github.com/hebcal/gematriya v1.1.0 h1:9q7wZ4cn8NBwqo7elKjoub7nQAeKfcruAjzIvwVoZI
 github.com/hebcal/gematriya v1.1.0/go.mod h1:xG8MUUII65+8gN2ikSZx0DyOUa5P1tl+CPhmDdx5PZ0=
 github.com/hebcal/locales v1.1.5 h1:wHlD/y0QBNye9g5dUgdP6wLroet8sVNZGHVVM/am63s=
 github.com/hebcal/locales v1.1.5/go.mod h1:KzagA5BjUI9Eh8BxLMmt0J91ByjeeswM54abysBdxXI=
-github.com/hebcal/noaa-go v1.0.0 h1:cBWBBUtYkHiPptKjZTJ9LooUxmhn/++35j+HWd7TQv4=
-github.com/hebcal/noaa-go v1.0.0/go.mod h1:Q6VV/PXu+gYXaVtcv9Q61hD7W7DswAunPfY4uHi5f6M=
+github.com/hebcal/noaa-go v1.1.0 h1:qIafZpEcviNmQd+ugPjhjSdOr7jAZ3DVmD+5Jpkk5CU=
+github.com/hebcal/noaa-go v1.1.0/go.mod h1:Q6VV/PXu+gYXaVtcv9Q61hD7W7DswAunPfY4uHi5f6M=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=

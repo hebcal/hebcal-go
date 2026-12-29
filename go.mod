@@ -8,7 +8,7 @@ require (
 	github.com/dustin/go-humanize v1.0.1
 	github.com/hebcal/gematriya v1.1.0
 	github.com/hebcal/locales v1.1.5
-	github.com/hebcal/noaa-go v1.0.0
+	github.com/hebcal/noaa-go v1.1.0
 	golang.org/x/text v0.22.0
 )
 
